@@ -171,7 +171,7 @@ class SprintOneSchemaTest extends TestCase
         return (int) DB::table('critical_services')->insertGetId([
             'organization_id' => $organizationId,
             'name' => 'Power Supply',
-            'criticality' => 'high',
+            'criticality' => 'critical',
         ]);
     }
 }
