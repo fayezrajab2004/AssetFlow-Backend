@@ -5,21 +5,26 @@ namespace Database\Seeders;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 
 class DatabaseSeeder extends Seeder
 {
     use WithoutModelEvents;
 
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        // User::factory(10)->create();
+        $organizationId = DB::table('organizations')->insertGetId([
+            'name' => 'Demo Organization',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
 
         User::factory()->create([
+            'organization_id' => $organizationId,
             'name' => 'Test User',
             'email' => 'test@example.com',
+            'role' => 'organization_admin',
+            'status' => 'active',
         ]);
     }
 }
