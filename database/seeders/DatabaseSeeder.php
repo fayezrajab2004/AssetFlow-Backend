@@ -23,7 +23,7 @@ class DatabaseSeeder extends Seeder
             'organization_id' => $organizationId,
             'name' => 'Test User',
             'email' => 'test@example.com',
-            'role' => 'organization_admin',
+            'role' => 'maintenance_manager',
             'status' => 'active',
         ]);
     }
