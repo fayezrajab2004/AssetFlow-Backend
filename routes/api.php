@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\V1\AssetController;
+use App\Http\Controllers\Api\V1\AssetServiceController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth:sanctum', 'active'])->get('/me', [AuthController::class, 'me']);
@@ -16,4 +17,19 @@ Route::prefix('v1')
         Route::patch('assets/{asset}', [AssetController::class, 'update'])
             ->whereNumber('asset')
             ->name('assets.update');
+
+        Route::post(
+            'assets/{asset}/services',
+            [AssetServiceController::class, 'store'],
+        )
+            ->whereNumber('asset')
+            ->name('assets.services.store');
+
+        Route::delete(
+            'assets/{asset}/services/{service}',
+            [AssetServiceController::class, 'destroy'],
+        )
+            ->whereNumber('asset')
+            ->whereNumber('service')
+            ->name('assets.services.destroy');
     });
