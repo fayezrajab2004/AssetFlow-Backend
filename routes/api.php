@@ -10,6 +10,10 @@ Route::prefix('v1')
     ->middleware(['auth:sanctum', 'active'])
     ->group(function (): void {
         Route::apiResource('assets', AssetController::class)
-            ->only(['index', 'store', 'show', 'update'])
+            ->only(['index', 'store', 'show'])
             ->where(['asset' => '[0-9]+']);
+
+        Route::patch('assets/{asset}', [AssetController::class, 'update'])
+            ->whereNumber('asset')
+            ->name('assets.update');
     });
