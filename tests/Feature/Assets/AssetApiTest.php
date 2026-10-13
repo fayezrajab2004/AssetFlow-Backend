@@ -456,6 +456,143 @@ class AssetApiTest extends TestCase
         ]);
     }
 
+    public function test_maintenance_manager_can_view_asset_details(): void
+    {
+        $organizationId = $this->createOrganization(
+            'Details Organization',
+        );
+
+        $user = $this->createUser(
+            organizationId: $organizationId,
+        );
+
+        $siteId = $this->createSite(
+            $organizationId,
+            'Details Site',
+        );
+
+        $assetId = $this->createAsset(
+            $organizationId,
+            $siteId,
+            'DETAILS-001',
+        );
+
+        $serviceId = DB::table('critical_services')->insertGetId([
+            'organization_id' => $organizationId,
+            'name' => 'Electricity',
+            'criticality' => 'critical',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        DB::table('asset_service')->insert([
+            'asset_id' => $assetId,
+            'service_id' => $serviceId,
+        ]);
+
+        $this->actingAs($user, 'web')
+            ->getJson("/api/v1/assets/{$assetId}")
+            ->assertOk()
+            ->assertJsonPath('data.id', $assetId)
+            ->assertJsonPath('data.code', 'DETAILS-001')
+            ->assertJsonPath('data.site.id', $siteId)
+            ->assertJsonPath('data.site.name', 'Details Site')
+            ->assertJsonPath(
+                'data.critical_services.0.id',
+                $serviceId,
+            )
+            ->assertJsonPath(
+                'data.critical_services.0.criticality',
+                'critical',
+            );
+    }
+
+    public function test_maintenance_manager_can_update_asset(): void
+    {
+        $organizationId = $this->createOrganization(
+            'Successful Update Organization',
+        );
+
+        $user = $this->createUser(
+            organizationId: $organizationId,
+        );
+
+        $originalSiteId = $this->createSite(
+            $organizationId,
+            'Original Site',
+        );
+
+        $newSiteId = $this->createSite(
+            $organizationId,
+            'New Site',
+        );
+
+        $assetId = $this->createAsset(
+            $organizationId,
+            $originalSiteId,
+            'UPDATE-SUCCESS-001',
+        );
+
+        $this->actingAs($user, 'web')
+            ->patchJson("/api/v1/assets/{$assetId}", [
+                'name' => 'Updated Asset',
+                'code' => 'UPDATE-SUCCESS-001',
+                'site_id' => $newSiteId,
+                'status' => 'under_maintenance',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.id', $assetId)
+            ->assertJsonPath('data.name', 'Updated Asset')
+            ->assertJsonPath('data.code', 'UPDATE-SUCCESS-001')
+            ->assertJsonPath('data.site_id', $newSiteId)
+            ->assertJsonPath('data.site.id', $newSiteId)
+            ->assertJsonPath(
+                'data.status',
+                'under_maintenance',
+            );
+
+        $this->assertDatabaseHas('assets', [
+            'id' => $assetId,
+            'organization_id' => $organizationId,
+            'site_id' => $newSiteId,
+            'name' => 'Updated Asset',
+            'code' => 'UPDATE-SUCCESS-001',
+            'status' => 'under_maintenance',
+        ]);
+    }
+
+    public function test_asset_details_can_have_no_critical_services(): void
+    {
+        $organizationId = $this->createOrganization(
+            'Asset Without Services Organization',
+        );
+
+        $user = $this->createUser(
+            organizationId: $organizationId,
+        );
+
+        $siteId = $this->createSite(
+            $organizationId,
+            'Asset Without Services Site',
+        );
+
+        $assetId = $this->createAsset(
+            $organizationId,
+            $siteId,
+            'NO-SERVICES-001',
+        );
+
+        $this->actingAs($user, 'web')
+            ->getJson("/api/v1/assets/{$assetId}")
+            ->assertOk()
+            ->assertJsonPath('data.id', $assetId)
+            ->assertJsonPath('data.site.id', $siteId)
+            ->assertJsonCount(
+                0,
+                'data.critical_services',
+            );
+    }
+
     private function createUser(
         ?int $organizationId = null,
         string $role = 'maintenance_manager',

@@ -4,6 +4,7 @@ namespace Tests\Feature\Models;
 
 use App\Enums\AssetStatus;
 use App\Models\Asset;
+use App\Models\CriticalService;
 use App\Models\Site;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -80,5 +81,56 @@ class AssetModelTest extends TestCase
 
         $this->assertTrue($asset->site->is($site));
         $this->assertTrue($site->assets->contains($asset));
+    }
+
+    public function test_asset_and_critical_service_relationships_are_connected(): void
+    {
+        $organizationId = DB::table('organizations')->insertGetId([
+            'name' => 'Service Relationship Organization',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $siteId = DB::table('sites')->insertGetId([
+            'organization_id' => $organizationId,
+            'name' => 'Service Relationship Site',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $assetId = DB::table('assets')->insertGetId([
+            'organization_id' => $organizationId,
+            'site_id' => $siteId,
+            'name' => 'Service Relationship Asset',
+            'code' => 'SERVICE-REL-001',
+            'type' => 'Machine',
+            'status' => 'operational',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $serviceId = DB::table('critical_services')->insertGetId([
+            'organization_id' => $organizationId,
+            'name' => 'Electricity',
+            'criticality' => 'critical',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        DB::table('asset_service')->insert([
+            'asset_id' => $assetId,
+            'service_id' => $serviceId,
+        ]);
+
+        $asset = Asset::findOrFail($assetId);
+        $service = CriticalService::findOrFail($serviceId);
+
+        $this->assertTrue(
+            $asset->criticalServices->contains($service),
+        );
+
+        $this->assertTrue(
+            $service->assets->contains($asset),
+        );
     }
 }
