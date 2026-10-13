@@ -12,6 +12,10 @@ class UpdateAssetRequest extends FormRequest
 {
     public function authorize(): bool
     {
+        if ($this->user()?->role !== 'maintenance_manager') {
+            return false;
+        }
+
         Asset::query()
             ->where('organization_id', $this->organizationId())
             ->findOrFail($this->assetId());

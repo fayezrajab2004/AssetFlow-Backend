@@ -16,6 +16,8 @@ class AssetController extends Controller
 {
     public function index(Request $request): AnonymousResourceCollection
     {
+        $this->ensureMaintenanceManager($request);
+
         $assets = Asset::query()
             ->where('organization_id', $this->organizationId($request))
             ->orderBy('id')
@@ -37,6 +39,8 @@ class AssetController extends Controller
 
     public function show(Request $request, int $asset): AssetResource
     {
+        $this->ensureMaintenanceManager($request);
+
         $asset = $this->findAsset($request, $asset);
         $asset->load(['site', 'criticalServices']);
 
@@ -59,6 +63,14 @@ class AssetController extends Controller
         return Asset::query()
             ->where('organization_id', $this->organizationId($request))
             ->findOrFail($assetId);
+    }
+
+    private function ensureMaintenanceManager(Request $request): void
+    {
+        abort_unless(
+            $request->user()?->role === 'maintenance_manager',
+            Response::HTTP_FORBIDDEN,
+        );
     }
 
     private function organizationId(Request $request): int

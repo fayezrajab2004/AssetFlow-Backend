@@ -1,8 +1,15 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
-use Illuminate\Http\Request;
+use App\Http\Controllers\Api\V1\AssetController;
 use Illuminate\Support\Facades\Route;
 
-
 Route::middleware(['auth:sanctum', 'active'])->get('/me', [AuthController::class, 'me']);
+
+Route::prefix('v1')
+    ->middleware(['auth:sanctum', 'active'])
+    ->group(function (): void {
+        Route::apiResource('assets', AssetController::class)
+            ->only(['index', 'store', 'show', 'update'])
+            ->where(['asset' => '[0-9]+']);
+    });

@@ -11,7 +11,7 @@ class StoreAssetRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        return $this->user()?->role === 'maintenance_manager';
     }
 
     public function rules(): array
