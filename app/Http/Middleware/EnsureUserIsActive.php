@@ -18,11 +18,12 @@ class EnsureUserIsActive
 
         $user = $request->user();
 
-        if($user == null || $user->status !== 'active'){
+        if ($user == null || $user->status !== 'active') {
             return response()->json([
                 'message' => 'Your account is inactive or unauthorized.',
-            ] , 403);
+            ], 403);
         }
+
         return $next($request);
     }
 }
