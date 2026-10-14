@@ -2,11 +2,11 @@
 
 namespace Tests\Feature\Sites;
 
+use App\Models\Organization;
 use App\Models\Site;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
-use App\Models\Organization;
 
 class SiteManagementTest extends TestCase
 {
@@ -14,7 +14,7 @@ class SiteManagementTest extends TestCase
 
     public function test_authenticated_user_can_list_organization_sites(): void
     {
-        $organization = new Organization();
+        $organization = new Organization;
         $organization->name = 'Test Organization';
         $organization->save();
 
@@ -31,7 +31,7 @@ class SiteManagementTest extends TestCase
         ]);
 
         $response = $this->actingAs($user)
-            ->getJson('/api/sites');
+            ->getJson('/api/v1/sites');
 
         $response->assertOk()
             ->assertJsonFragment([
@@ -42,11 +42,11 @@ class SiteManagementTest extends TestCase
     public function test_user_cannot_see_other_organization_sites(): void
     {
         // إنشاء مؤسستين
-        $organization1 = new Organization();
+        $organization1 = new Organization;
         $organization1->name = 'Organization One';
         $organization1->save();
 
-        $organization2 = new Organization();
+        $organization2 = new Organization;
         $organization2->name = 'Organization Two';
         $organization2->save();
 
@@ -71,7 +71,7 @@ class SiteManagementTest extends TestCase
 
         // طلب المواقع باستخدام مستخدم المؤسسة الأولى
         $response = $this->actingAs($user)
-            ->getJson('/api/sites');
+            ->getJson('/api/v1/sites');
 
         $response->assertOk()
             ->assertJsonCount(1)
@@ -85,7 +85,7 @@ class SiteManagementTest extends TestCase
 
     public function test_maintenance_manager_can_create_site(): void
     {
-        $organization = new Organization();
+        $organization = new Organization;
         $organization->name = 'Test Organization';
         $organization->save();
 
@@ -95,7 +95,7 @@ class SiteManagementTest extends TestCase
             'status' => 'active',
         ]);
 
-        $response = $this->actingAs($user)->postJson('/api/sites', [
+        $response = $this->actingAs($user)->postJson('/api/v1/sites', [
             'name' => 'Main Hospital',
             'description' => 'Main medical facility',
             'location' => 'Gaza',
@@ -116,7 +116,7 @@ class SiteManagementTest extends TestCase
 
     public function test_technician_cannot_create_site(): void
     {
-        $organization = new Organization();
+        $organization = new Organization;
         $organization->name = 'Test Organization';
         $organization->save();
 
@@ -126,7 +126,7 @@ class SiteManagementTest extends TestCase
             'status' => 'active',
         ]);
 
-        $response = $this->actingAs($user)->postJson('/api/sites', [
+        $response = $this->actingAs($user)->postJson('/api/v1/sites', [
             'name' => 'New Site',
             'location' => 'Gaza',
         ]);
@@ -140,7 +140,7 @@ class SiteManagementTest extends TestCase
 
     public function test_site_name_is_required(): void
     {
-        $organization = new Organization();
+        $organization = new Organization;
         $organization->name = 'Test Organization';
         $organization->save();
 
@@ -150,7 +150,7 @@ class SiteManagementTest extends TestCase
             'status' => 'active',
         ]);
 
-        $response = $this->actingAs($user)->postJson('/api/sites', [
+        $response = $this->actingAs($user)->postJson('/api/v1/sites', [
             'description' => 'Main medical facility',
             'location' => 'Gaza',
         ]);
@@ -163,7 +163,7 @@ class SiteManagementTest extends TestCase
 
     public function test_user_can_view_organization_site(): void
     {
-        $organization = new Organization();
+        $organization = new Organization;
         $organization->name = 'Test Organization';
         $organization->save();
 
@@ -180,7 +180,7 @@ class SiteManagementTest extends TestCase
         ]);
 
         $response = $this->actingAs($user)
-            ->getJson("/api/sites/{$site->id}");
+            ->getJson("/api/v1/sites/{$site->id}");
 
         $response->assertOk()
             ->assertJsonFragment([
@@ -191,11 +191,11 @@ class SiteManagementTest extends TestCase
 
     public function test_user_cannot_view_other_organization_site(): void
     {
-        $organization1 = new Organization();
+        $organization1 = new Organization;
         $organization1->name = 'Organization One';
         $organization1->save();
 
-        $organization2 = new Organization();
+        $organization2 = new Organization;
         $organization2->name = 'Organization Two';
         $organization2->save();
 
@@ -211,7 +211,7 @@ class SiteManagementTest extends TestCase
         ]);
 
         $response = $this->actingAs($user)
-            ->getJson("/api/sites/{$otherSite->id}");
+            ->getJson("/api/v1/sites/{$otherSite->id}");
 
         $response->assertNotFound();
     }
@@ -219,7 +219,7 @@ class SiteManagementTest extends TestCase
     public function test_maintenance_manager_can_update_site(): void
     {
         // إنشاء مؤسسة
-        $organization = new Organization();
+        $organization = new Organization;
         $organization->name = 'Test Organization';
         $organization->save();
 
@@ -239,7 +239,7 @@ class SiteManagementTest extends TestCase
 
         // إرسال طلب تعديل الموقع
         $response = $this->actingAs($user)
-            ->patchJson("/api/sites/{$site->id}", [
+            ->patchJson("/api/v1/sites/{$site->id}", [
                 'name' => 'Updated Hospital',
             ]);
 
@@ -260,7 +260,7 @@ class SiteManagementTest extends TestCase
 
     public function test_technician_cannot_update_site(): void
     {
-        $organization = new Organization();
+        $organization = new Organization;
         $organization->name = 'Test Organization';
         $organization->save();
 
@@ -277,7 +277,7 @@ class SiteManagementTest extends TestCase
         ]);
 
         $response = $this->actingAs($user)
-            ->patchJson("/api/sites/{$site->id}", [
+            ->patchJson("/api/v1/sites/{$site->id}", [
                 'name' => 'Updated Hospital',
             ]);
 
@@ -292,11 +292,11 @@ class SiteManagementTest extends TestCase
     public function test_user_cannot_update_other_organization_site(): void
     {
         // إنشاء مؤسستين
-        $organization1 = new Organization();
+        $organization1 = new Organization;
         $organization1->name = 'Organization One';
         $organization1->save();
 
-        $organization2 = new Organization();
+        $organization2 = new Organization;
         $organization2->name = 'Organization Two';
         $organization2->save();
 
@@ -316,7 +316,7 @@ class SiteManagementTest extends TestCase
 
         // محاولة تعديل موقع المؤسسة الثانية
         $response = $this->actingAs($user)
-            ->patchJson("/api/sites/{$otherSite->id}", [
+            ->patchJson("/api/v1/sites/{$otherSite->id}", [
                 'name' => 'Hacked Hospital',
             ]);
 
@@ -333,7 +333,7 @@ class SiteManagementTest extends TestCase
 
     public function test_site_update_requires_valid_name_when_provided(): void
     {
-        $organization = new Organization();
+        $organization = new Organization;
         $organization->name = 'Test Organization';
         $organization->save();
 
@@ -351,7 +351,7 @@ class SiteManagementTest extends TestCase
 
         // محاولة تحديث الاسم بقيمة فارغة
         $response = $this->actingAs($user)
-            ->patchJson("/api/sites/{$site->id}", [
+            ->patchJson("/api/v1/sites/{$site->id}", [
                 'name' => '',
             ]);
 
@@ -368,11 +368,11 @@ class SiteManagementTest extends TestCase
 
     public function test_site_update_cannot_change_organization_id(): void
     {
-        $organization1 = new Organization();
+        $organization1 = new Organization;
         $organization1->name = 'Organization One';
         $organization1->save();
 
-        $organization2 = new Organization();
+        $organization2 = new Organization;
         $organization2->name = 'Organization Two';
         $organization2->save();
 
@@ -390,7 +390,7 @@ class SiteManagementTest extends TestCase
 
         // محاولة تعديل الاسم ونقل الموقع لمؤسسة ثانية
         $response = $this->actingAs($user)
-            ->patchJson("/api/sites/{$site->id}", [
+            ->patchJson("/api/v1/sites/{$site->id}", [
                 'name' => 'Updated Hospital',
                 'organization_id' => $organization2->id,
             ]);
@@ -407,7 +407,7 @@ class SiteManagementTest extends TestCase
 
     public function test_guest_cannot_update_site(): void
     {
-        $organization = new Organization();
+        $organization = new Organization;
         $organization->name = 'Test Organization';
         $organization->save();
 
@@ -418,7 +418,7 @@ class SiteManagementTest extends TestCase
         ]);
 
         // محاولة التعديل بدون تسجيل دخول
-        $response = $this->patchJson("/api/sites/{$site->id}", [
+        $response = $this->patchJson("/api/v1/sites/{$site->id}", [
             'name' => 'Updated Hospital',
         ]);
 
@@ -434,7 +434,7 @@ class SiteManagementTest extends TestCase
 
     public function test_inactive_user_cannot_update_site(): void
     {
-        $organization = new Organization();
+        $organization = new Organization;
         $organization->name = 'Test Organization';
         $organization->save();
 
@@ -452,7 +452,7 @@ class SiteManagementTest extends TestCase
 
         // محاولة التعديل باستخدام حساب غير نشط
         $response = $this->actingAs($user)
-            ->patchJson("/api/sites/{$site->id}", [
+            ->patchJson("/api/v1/sites/{$site->id}", [
                 'name' => 'Updated Hospital',
             ]);
 

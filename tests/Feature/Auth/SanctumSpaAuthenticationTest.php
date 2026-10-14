@@ -52,7 +52,7 @@ class SanctumSpaAuthenticationTest extends TestCase
         $user = $this->createUser('active');
 
         $this->actingAs($user, 'web')
-            ->getJson('/api/me')
+            ->getJson('/api/v1/me')
             ->assertOk()
             ->assertJsonPath('id', $user->id)
             ->assertJsonPath('status', 'active');
@@ -60,7 +60,7 @@ class SanctumSpaAuthenticationTest extends TestCase
 
     public function test_guest_cannot_access_me(): void
     {
-        $this->getJson('/api/me')->assertUnauthorized();
+        $this->getJson('/api/v1/me')->assertUnauthorized();
     }
 
     public function test_inactive_user_cannot_access_me(): void
@@ -68,7 +68,7 @@ class SanctumSpaAuthenticationTest extends TestCase
         $user = $this->createUser('inactive');
 
         $this->actingAs($user, 'web')
-            ->getJson('/api/me')
+            ->getJson('/api/v1/me')
             ->assertForbidden();
     }
 
@@ -81,12 +81,12 @@ class SanctumSpaAuthenticationTest extends TestCase
             ->assertOk();
 
         $this->assertGuest('web');
-        $this->getJson('/api/me')->assertUnauthorized();
+        $this->getJson('/api/v1/me')->assertUnauthorized();
     }
 
     public function test_cors_allows_credentialed_spa_requests_on_auth_routes(): void
     {
-        foreach (['/sanctum/csrf-cookie', '/login', '/logout', '/api/me'] as $path) {
+        foreach (['/sanctum/csrf-cookie', '/login', '/logout', '/api/v1/me'] as $path) {
             $response = $this->withHeaders([
                 'Origin' => 'http://localhost:5173',
                 'Access-Control-Request-Method' => 'POST',

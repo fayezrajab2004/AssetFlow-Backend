@@ -9,10 +9,9 @@ use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
-
     public function login(Request $request)
     {
-        //validate the request data
+        // validate the request data
         $loginData = $request->validate([
             'email' => ['required', 'email'],
             'password' => ['required', 'string'],
@@ -31,7 +30,7 @@ class AuthController extends Controller
             ]);
         }
 
-        //Generate a new session ID after login
+        // Generate a new session ID after login
         $request->session()->regenerate();
 
         return response()->json([
@@ -57,13 +56,13 @@ class AuthController extends Controller
     public function logout(Request $request)
     {
 
-        //Logout the current user
+        // Logout the current user
         Auth::guard('web')->logout();
 
-        //Delete the current session
+        // Delete the current session
         $request->session()->invalidate();
 
-        //Generate a new CRSF token
+        // Generate a new CRSF token
         $request->session()->regenerateToken();
 
         return response()->json([
