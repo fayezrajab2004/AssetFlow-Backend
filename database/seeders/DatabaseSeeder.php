@@ -2,10 +2,8 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\DB;
 
 class DatabaseSeeder extends Seeder
 {
@@ -13,18 +11,12 @@ class DatabaseSeeder extends Seeder
 
     public function run(): void
     {
-        $organizationId = DB::table('organizations')->insertGetId([
-            'name' => 'Demo Organization',
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        if (app()->environment('production')) {
+            $this->command?->warn('Demo data was not seeded in production.');
 
-        User::factory()->create([
-            'organization_id' => $organizationId,
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-            'role' => 'maintenance_manager',
-            'status' => 'active',
-        ]);
+            return;
+        }
+
+        $this->call(DemoDataSeeder::class);
     }
 }
