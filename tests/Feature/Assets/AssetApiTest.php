@@ -13,7 +13,7 @@ class AssetApiTest extends TestCase
 
     public function test_guest_cannot_list_assets(): void
     {
-        $this->getJson('/api/v1/assets')
+        $this->getJson('/api/assets')
             ->assertUnauthorized();
     }
 
@@ -22,7 +22,7 @@ class AssetApiTest extends TestCase
         $user = $this->createUser(status: 'inactive');
 
         $this->actingAs($user, 'web')
-            ->getJson('/api/v1/assets')
+            ->getJson('/api/assets')
             ->assertForbidden();
     }
 
@@ -31,7 +31,7 @@ class AssetApiTest extends TestCase
         $user = $this->createUser(role: 'organization_admin');
 
         $this->actingAs($user, 'web')
-            ->getJson('/api/v1/assets')
+            ->getJson('/api/assets')
             ->assertForbidden();
     }
 
@@ -67,7 +67,7 @@ class AssetApiTest extends TestCase
         );
 
         $this->actingAs($user, 'web')
-            ->getJson('/api/v1/assets')
+            ->getJson('/api/assets')
             ->assertOk()
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.code', 'FIRST-001')
@@ -83,7 +83,7 @@ class AssetApiTest extends TestCase
         $siteId = $this->createSite($organizationId, 'Main Site');
 
         $response = $this->actingAs($user, 'web')
-            ->postJson('/api/v1/assets', [
+            ->postJson('/api/assets', [
                 'name' => 'Main Generator',
                 'code' => 'GEN-001',
                 'type' => 'Generator',
@@ -129,7 +129,7 @@ class AssetApiTest extends TestCase
         );
 
         $this->actingAs($user, 'web')
-            ->postJson('/api/v1/assets', [
+            ->postJson('/api/assets', [
                 'name' => 'Protected Asset',
                 'code' => 'PROTECTED-001',
                 'type' => 'Machine',
@@ -165,7 +165,7 @@ class AssetApiTest extends TestCase
         );
 
         $this->actingAs($user, 'web')
-            ->postJson('/api/v1/assets', [
+            ->postJson('/api/assets', [
                 'name' => 'Invalid Site Asset',
                 'code' => 'INVALID-SITE-001',
                 'type' => 'Machine',
@@ -196,7 +196,7 @@ class AssetApiTest extends TestCase
         );
 
         $this->actingAs($user, 'web')
-            ->postJson('/api/v1/assets', [
+            ->postJson('/api/assets', [
                 'name' => 'Invalid Status Asset',
                 'code' => 'INVALID-STATUS-001',
                 'type' => 'Machine',
@@ -250,10 +250,10 @@ class AssetApiTest extends TestCase
         ];
 
         $this->actingAs($user, 'web')
-            ->postJson('/api/v1/assets', $payload)
+            ->postJson('/api/assets', $payload)
             ->assertCreated();
 
-        $this->postJson('/api/v1/assets', $payload)
+        $this->postJson('/api/assets', $payload)
             ->assertUnprocessable()
             ->assertJsonValidationErrors('code');
 
@@ -277,7 +277,7 @@ class AssetApiTest extends TestCase
         );
 
         $this->actingAs($user, 'web')
-            ->postJson('/api/v1/assets', [
+            ->postJson('/api/assets', [
                 'name' => 'Unauthorized Asset',
                 'code' => 'UNAUTHORIZED-001',
                 'type' => 'Machine',
@@ -317,10 +317,10 @@ class AssetApiTest extends TestCase
         );
 
         $this->actingAs($user, 'web')
-            ->getJson("/api/v1/assets/{$otherAssetId}")
+            ->getJson("/api/assets/{$otherAssetId}")
             ->assertNotFound();
 
-        $this->patchJson("/api/v1/assets/{$otherAssetId}", [
+        $this->patchJson("/api/assets/{$otherAssetId}", [
             'status' => 'under_maintenance',
         ])->assertNotFound();
 
@@ -362,7 +362,7 @@ class AssetApiTest extends TestCase
         );
 
         $this->actingAs($user, 'web')
-            ->patchJson("/api/v1/assets/{$assetId}", [
+            ->patchJson("/api/assets/{$assetId}", [
                 'organization_id' => $otherOrganizationId,
                 'site_id' => $otherSiteId,
                 'status' => 'invalid_status',
@@ -405,7 +405,7 @@ class AssetApiTest extends TestCase
         );
 
         $this->actingAs($user, 'web')
-            ->patchJson("/api/v1/assets/{$assetId}", [
+            ->patchJson("/api/assets/{$assetId}", [
                 'status' => 'under_maintenance',
             ])
             ->assertForbidden();
@@ -444,7 +444,7 @@ class AssetApiTest extends TestCase
         );
 
         $this->actingAs($user, 'web')
-            ->patchJson("/api/v1/assets/{$assetId}", [
+            ->patchJson("/api/assets/{$assetId}", [
                 'code' => 'EXISTING-001',
             ])
             ->assertUnprocessable()
@@ -491,7 +491,7 @@ class AssetApiTest extends TestCase
         ]);
 
         $this->actingAs($user, 'web')
-            ->getJson("/api/v1/assets/{$assetId}")
+            ->getJson("/api/assets/{$assetId}")
             ->assertOk()
             ->assertJsonPath('data.id', $assetId)
             ->assertJsonPath('data.code', 'DETAILS-001')
@@ -534,7 +534,7 @@ class AssetApiTest extends TestCase
         );
 
         $this->actingAs($user, 'web')
-            ->patchJson("/api/v1/assets/{$assetId}", [
+            ->patchJson("/api/assets/{$assetId}", [
                 'name' => 'Updated Asset',
                 'code' => 'UPDATE-SUCCESS-001',
                 'site_id' => $newSiteId,
@@ -583,7 +583,7 @@ class AssetApiTest extends TestCase
         );
 
         $this->actingAs($user, 'web')
-            ->getJson("/api/v1/assets/{$assetId}")
+            ->getJson("/api/assets/{$assetId}")
             ->assertOk()
             ->assertJsonPath('data.id', $assetId)
             ->assertJsonPath('data.site.id', $siteId)

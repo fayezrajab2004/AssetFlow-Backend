@@ -8,8 +8,7 @@ use App\Http\Controllers\Api\V1\AssetController;
 use App\Http\Controllers\Api\V1\AssetServiceController;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('v1')
-    ->middleware(['auth:sanctum', 'active'])
+Route::middleware(['auth:sanctum', 'active'])
     ->group(function (): void {
         Route::get('me', [AuthController::class, 'me']);
 

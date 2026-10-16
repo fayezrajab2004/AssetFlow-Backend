@@ -31,7 +31,7 @@ class SiteManagementTest extends TestCase
         ]);
 
         $response = $this->actingAs($user)
-            ->getJson('/api/v1/sites');
+            ->getJson('/api/sites');
 
         $response->assertOk()
             ->assertJsonFragment([
@@ -71,7 +71,7 @@ class SiteManagementTest extends TestCase
 
         // طلب المواقع باستخدام مستخدم المؤسسة الأولى
         $response = $this->actingAs($user)
-            ->getJson('/api/v1/sites');
+            ->getJson('/api/sites');
 
         $response->assertOk()
             ->assertJsonCount(1)
@@ -95,7 +95,7 @@ class SiteManagementTest extends TestCase
             'status' => 'active',
         ]);
 
-        $response = $this->actingAs($user)->postJson('/api/v1/sites', [
+        $response = $this->actingAs($user)->postJson('/api/sites', [
             'name' => 'Main Hospital',
             'description' => 'Main medical facility',
             'location' => 'Gaza',
@@ -126,7 +126,7 @@ class SiteManagementTest extends TestCase
             'status' => 'active',
         ]);
 
-        $response = $this->actingAs($user)->postJson('/api/v1/sites', [
+        $response = $this->actingAs($user)->postJson('/api/sites', [
             'name' => 'New Site',
             'location' => 'Gaza',
         ]);
@@ -150,7 +150,7 @@ class SiteManagementTest extends TestCase
             'status' => 'active',
         ]);
 
-        $response = $this->actingAs($user)->postJson('/api/v1/sites', [
+        $response = $this->actingAs($user)->postJson('/api/sites', [
             'description' => 'Main medical facility',
             'location' => 'Gaza',
         ]);
@@ -180,7 +180,7 @@ class SiteManagementTest extends TestCase
         ]);
 
         $response = $this->actingAs($user)
-            ->getJson("/api/v1/sites/{$site->id}");
+            ->getJson("/api/sites/{$site->id}");
 
         $response->assertOk()
             ->assertJsonFragment([
@@ -211,7 +211,7 @@ class SiteManagementTest extends TestCase
         ]);
 
         $response = $this->actingAs($user)
-            ->getJson("/api/v1/sites/{$otherSite->id}");
+            ->getJson("/api/sites/{$otherSite->id}");
 
         $response->assertNotFound();
     }
@@ -239,7 +239,7 @@ class SiteManagementTest extends TestCase
 
         // إرسال طلب تعديل الموقع
         $response = $this->actingAs($user)
-            ->patchJson("/api/v1/sites/{$site->id}", [
+            ->patchJson("/api/sites/{$site->id}", [
                 'name' => 'Updated Hospital',
             ]);
 
@@ -277,7 +277,7 @@ class SiteManagementTest extends TestCase
         ]);
 
         $response = $this->actingAs($user)
-            ->patchJson("/api/v1/sites/{$site->id}", [
+            ->patchJson("/api/sites/{$site->id}", [
                 'name' => 'Updated Hospital',
             ]);
 
@@ -316,7 +316,7 @@ class SiteManagementTest extends TestCase
 
         // محاولة تعديل موقع المؤسسة الثانية
         $response = $this->actingAs($user)
-            ->patchJson("/api/v1/sites/{$otherSite->id}", [
+            ->patchJson("/api/sites/{$otherSite->id}", [
                 'name' => 'Hacked Hospital',
             ]);
 
@@ -351,7 +351,7 @@ class SiteManagementTest extends TestCase
 
         // محاولة تحديث الاسم بقيمة فارغة
         $response = $this->actingAs($user)
-            ->patchJson("/api/v1/sites/{$site->id}", [
+            ->patchJson("/api/sites/{$site->id}", [
                 'name' => '',
             ]);
 
@@ -390,7 +390,7 @@ class SiteManagementTest extends TestCase
 
         // محاولة تعديل الاسم ونقل الموقع لمؤسسة ثانية
         $response = $this->actingAs($user)
-            ->patchJson("/api/v1/sites/{$site->id}", [
+            ->patchJson("/api/sites/{$site->id}", [
                 'name' => 'Updated Hospital',
                 'organization_id' => $organization2->id,
             ]);
@@ -418,7 +418,7 @@ class SiteManagementTest extends TestCase
         ]);
 
         // محاولة التعديل بدون تسجيل دخول
-        $response = $this->patchJson("/api/v1/sites/{$site->id}", [
+        $response = $this->patchJson("/api/sites/{$site->id}", [
             'name' => 'Updated Hospital',
         ]);
 
@@ -452,7 +452,7 @@ class SiteManagementTest extends TestCase
 
         // محاولة التعديل باستخدام حساب غير نشط
         $response = $this->actingAs($user)
-            ->patchJson("/api/v1/sites/{$site->id}", [
+            ->patchJson("/api/sites/{$site->id}", [
                 'name' => 'Updated Hospital',
             ]);
 
