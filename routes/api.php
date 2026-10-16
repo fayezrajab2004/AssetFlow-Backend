@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\SiteController;
+use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\V1\AssetController;
 use App\Http\Controllers\Api\V1\AssetServiceController;
 use Illuminate\Support\Facades\Route;
@@ -39,3 +40,11 @@ Route::prefix('v1')
             ->whereNumber('service')
             ->name('assets.services.destroy');
     });
+
+Route::middleware(['auth:sanctum', 'active'])->group(function (): void {
+    Route::get('users', [UserController::class, 'index']);
+    Route::post('users', [UserController::class, 'store']);
+    Route::get('users/{user}', [UserController::class, 'show'])->whereNumber('user');
+    Route::patch('users/{user}', [UserController::class, 'update'])->whereNumber('user');
+    Route::patch('users/{user}/status', [UserController::class, 'updateStatus'])->whereNumber('user');
+});
