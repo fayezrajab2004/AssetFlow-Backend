@@ -29,7 +29,7 @@ class AssetServiceLinkingTest extends TestCase
         );
 
         $this->actingAs($user, 'web')
-            ->postJson("/api/v1/assets/{$assetId}/services", [
+            ->postJson("/api/assets/{$assetId}/services", [
                 'service_id' => $serviceId,
             ])
             ->assertCreated()
@@ -75,7 +75,7 @@ class AssetServiceLinkingTest extends TestCase
         ]);
 
         $this->actingAs($user, 'web')
-            ->postJson("/api/v1/assets/{$assetId}/services", [
+            ->postJson("/api/assets/{$assetId}/services", [
                 'service_id' => $serviceId,
             ])
             ->assertConflict()
@@ -111,7 +111,7 @@ class AssetServiceLinkingTest extends TestCase
         );
 
         $this->actingAs($user, 'web')
-            ->postJson("/api/v1/assets/{$assetId}/services", [
+            ->postJson("/api/assets/{$assetId}/services", [
                 'service_id' => $otherServiceId,
             ])
             ->assertNotFound();
@@ -151,7 +151,7 @@ class AssetServiceLinkingTest extends TestCase
         );
 
         $this->actingAs($user, 'web')
-            ->postJson("/api/v1/assets/{$otherAssetId}/services", [
+            ->postJson("/api/assets/{$otherAssetId}/services", [
                 'service_id' => $userServiceId,
             ])
             ->assertNotFound();
@@ -189,7 +189,7 @@ class AssetServiceLinkingTest extends TestCase
 
         $this->actingAs($user, 'web')
             ->deleteJson(
-                "/api/v1/assets/{$assetId}/services/{$serviceId}",
+                "/api/assets/{$assetId}/services/{$serviceId}",
             )
             ->assertNoContent();
 
@@ -238,7 +238,7 @@ class AssetServiceLinkingTest extends TestCase
 
         $this->actingAs($user, 'web')
             ->deleteJson(
-                "/api/v1/assets/{$assetId}/services/{$otherServiceId}",
+                "/api/assets/{$assetId}/services/{$otherServiceId}",
             )
             ->assertNotFound();
 
@@ -267,12 +267,12 @@ class AssetServiceLinkingTest extends TestCase
             'Guest Service',
         );
 
-        $this->postJson("/api/v1/assets/{$assetId}/services", [
+        $this->postJson("/api/assets/{$assetId}/services", [
             'service_id' => $serviceId,
         ])->assertUnauthorized();
 
         $this->deleteJson(
-            "/api/v1/assets/{$assetId}/services/{$serviceId}",
+            "/api/assets/{$assetId}/services/{$serviceId}",
         )->assertUnauthorized();
     }
 
@@ -301,13 +301,13 @@ class AssetServiceLinkingTest extends TestCase
         );
 
         $this->actingAs($user, 'web')
-            ->postJson("/api/v1/assets/{$assetId}/services", [
+            ->postJson("/api/assets/{$assetId}/services", [
                 'service_id' => $serviceId,
             ])
             ->assertForbidden();
 
         $this->deleteJson(
-            "/api/v1/assets/{$assetId}/services/{$serviceId}",
+            "/api/assets/{$assetId}/services/{$serviceId}",
         )->assertForbidden();
     }
 
@@ -336,13 +336,13 @@ class AssetServiceLinkingTest extends TestCase
         );
 
         $this->actingAs($user, 'web')
-            ->postJson("/api/v1/assets/{$assetId}/services", [
+            ->postJson("/api/assets/{$assetId}/services", [
                 'service_id' => $serviceId,
             ])
             ->assertForbidden();
 
         $this->deleteJson(
-            "/api/v1/assets/{$assetId}/services/{$serviceId}",
+            "/api/assets/{$assetId}/services/{$serviceId}",
         )->assertForbidden();
     }
 
@@ -362,7 +362,7 @@ class AssetServiceLinkingTest extends TestCase
         );
 
         $this->actingAs($user, 'web')
-            ->postJson("/api/v1/assets/{$assetId}/services", [])
+            ->postJson("/api/assets/{$assetId}/services", [])
             ->assertUnprocessable()
             ->assertJsonValidationErrors('service_id');
     }
@@ -402,7 +402,7 @@ class AssetServiceLinkingTest extends TestCase
 
         $this->actingAs($user, 'web')
             ->deleteJson(
-                "/api/v1/assets/{$otherAssetId}/services/{$otherServiceId}",
+                "/api/assets/{$otherAssetId}/services/{$otherServiceId}",
             )
             ->assertNotFound();
 
@@ -430,13 +430,13 @@ class AssetServiceLinkingTest extends TestCase
         $missingServiceId = 999999;
 
         $this->actingAs($user, 'web')
-            ->postJson("/api/v1/assets/{$assetId}/services", [
+            ->postJson("/api/assets/{$assetId}/services", [
                 'service_id' => $missingServiceId,
             ])
             ->assertNotFound();
 
         $this->deleteJson(
-            "/api/v1/assets/{$assetId}/services/{$missingServiceId}",
+            "/api/assets/{$assetId}/services/{$missingServiceId}",
         )->assertNotFound();
     }
 
