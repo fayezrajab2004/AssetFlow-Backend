@@ -34,6 +34,8 @@ class SiteManagementTest extends TestCase
             ->getJson('/api/sites');
 
         $response->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.name', 'Main Hospital')
             ->assertJsonFragment([
                 'name' => 'Main Hospital',
             ]);
@@ -74,7 +76,8 @@ class SiteManagementTest extends TestCase
             ->getJson('/api/sites');
 
         $response->assertOk()
-            ->assertJsonCount(1)
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.name', 'Main Hospital')
             ->assertJsonFragment([
                 'name' => 'Main Hospital',
             ])
@@ -103,10 +106,16 @@ class SiteManagementTest extends TestCase
         ]);
 
         $response->assertCreated()
+            ->assertJsonPath('data.organization_id', $organization->id)
             ->assertJsonFragment([
                 'name' => 'Main Hospital',
                 'organization_id' => $organization->id,
             ]);
+
+        $this->assertEquals(
+            Site::findOrFail($response->json('data.id'))->toArray(),
+            $response->json('data'),
+        );
 
         $this->assertDatabaseHas('sites', [
             'name' => 'Main Hospital',
@@ -183,6 +192,7 @@ class SiteManagementTest extends TestCase
             ->getJson("/api/sites/{$site->id}");
 
         $response->assertOk()
+            ->assertJsonPath('data.id', $site->id)
             ->assertJsonFragment([
                 'id' => $site->id,
                 'name' => 'Main Hospital',
@@ -245,6 +255,7 @@ class SiteManagementTest extends TestCase
 
         // التأكد من نجاح الطلب
         $response->assertOk()
+            ->assertJsonPath('data.name', 'Updated Hospital')
             ->assertJsonFragment([
                 'name' => 'Updated Hospital',
                 'location' => 'Gaza',

@@ -5,13 +5,15 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Sites\StoreSiteRequest;
 use App\Http\Requests\Sites\UpdateSiteRequest;
+use App\Http\Resources\Sites\SiteResource;
 use App\Models\Site;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class SiteController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request): AnonymousResourceCollection
     {
         $organizationId = $request->user()->organization_id;
 
@@ -19,7 +21,7 @@ class SiteController extends Controller
             ->orderBy('id', 'desc')
             ->get();
 
-        return response()->json($site);
+        return SiteResource::collection($site);
     }
 
     public function store(StoreSiteRequest $request): JsonResponse
@@ -29,19 +31,19 @@ class SiteController extends Controller
 
         $site = Site::create($siteData);
 
-        return response()->json($site, 201);
+        return (new SiteResource($site))->response()->setStatusCode(201);
     }
 
-    public function show(Request $request, int $site): JsonResponse
+    public function show(Request $request, int $site): SiteResource
     {
         $organizationId = $request->user()->organization_id;
 
         $siteData = Site::where('organization_id', $organizationId)->findOrFail($site);
 
-        return response()->json($siteData);
+        return new SiteResource($siteData);
     }
 
-    public function update(UpdateSiteRequest $request, int $site): JsonResponse
+    public function update(UpdateSiteRequest $request, int $site): SiteResource
     {
         $organizationId = $request->user()->organization_id;
 
@@ -49,6 +51,6 @@ class SiteController extends Controller
 
         $siteData->update($request->validated());
 
-        return response()->json($siteData);
+        return new SiteResource($siteData);
     }
 }
