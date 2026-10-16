@@ -20,7 +20,8 @@ class UserManagementTest extends TestCase
 
         $this->actingAs($manager)->getJson('/api/users')
             ->assertOk()
-            ->assertJsonCount(2)
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.id', $colleague->id)
             ->assertJsonFragment(['id' => $colleague->id])
             ->assertJsonMissing(['id' => $outsider->id])
             ->assertDontSee('password');
@@ -36,11 +37,16 @@ class UserManagementTest extends TestCase
             'role' => 'technician',
             'password' => 'secret123',
         ])->assertCreated()
-            ->assertJsonPath('organization_id', $manager->organization_id)
-            ->assertJsonPath('status', 'active')
+            ->assertJsonPath('data.organization_id', $manager->organization_id)
+            ->assertJsonPath('data.status', 'active')
             ->assertDontSee('password');
 
-        $created = User::findOrFail($response->json('id'));
+        $created = User::findOrFail($response->json('data.id'));
+        $this->assertSame('New Technician', $response->json('data.name'));
+        $this->assertSame('new@example.com', $response->json('data.email'));
+        $this->assertSame('technician', $response->json('data.role'));
+        $this->assertArrayNotHasKey('password', $response->json('data'));
+        $this->assertArrayNotHasKey('remember_token', $response->json('data'));
         $this->assertTrue(Hash::check('secret123', $created->password));
         $this->assertNotSame('secret123', $created->password);
     }
@@ -52,7 +58,7 @@ class UserManagementTest extends TestCase
 
         $this->actingAs($manager)->getJson("/api/users/{$target->id}")
             ->assertOk()
-            ->assertJsonPath('id', $target->id)
+            ->assertJsonPath('data.id', $target->id)
             ->assertDontSee('password');
     }
 
@@ -67,8 +73,8 @@ class UserManagementTest extends TestCase
             'role' => 'reporter',
             'password' => 'newsecret123',
         ])->assertOk()
-            ->assertJsonPath('role', 'reporter')
-            ->assertJsonPath('name', 'Updated User')
+            ->assertJsonPath('data.role', 'reporter')
+            ->assertJsonPath('data.name', 'Updated User')
             ->assertDontSee('password');
 
         $target->refresh();
@@ -96,13 +102,13 @@ class UserManagementTest extends TestCase
 
         $this->actingAs($manager)->patchJson("/api/users/{$target->id}/status", [
             'status' => 'inactive',
-        ])->assertOk()->assertJsonPath('status', 'inactive');
+        ])->assertOk()->assertJsonPath('data.status', 'inactive');
 
         $this->assertSame('inactive', $target->fresh()->status);
 
         $this->patchJson("/api/users/{$target->id}/status", [
             'status' => 'active',
-        ])->assertOk()->assertJsonPath('status', 'active');
+        ])->assertOk()->assertJsonPath('data.status', 'active');
 
         $this->assertSame('active', $target->fresh()->status);
     }

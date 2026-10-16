@@ -7,19 +7,21 @@ use App\Http\Requests\Users\ManageUserRequest;
 use App\Http\Requests\Users\StoreUserRequest;
 use App\Http\Requests\Users\UpdateUserRequest;
 use App\Http\Requests\Users\UpdateUserStatusRequest;
+use App\Http\Resources\Users\UserResource;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\Hash;
 
 class UserController extends Controller
 {
-    public function index(ManageUserRequest $request): JsonResponse
+    public function index(ManageUserRequest $request): AnonymousResourceCollection
     {
         $users = User::where('organization_id', $request->user()->organization_id)
             ->orderBy('id', 'desc')
             ->get();
 
-        return response()->json($users);
+        return UserResource::collection($users);
     }
 
     public function store(StoreUserRequest $request): JsonResponse
@@ -35,15 +37,15 @@ class UserController extends Controller
         $user->organization_id = $request->user()->organization_id;
         $user->save();
 
-        return response()->json($user, 201);
+        return (new UserResource($user))->response()->setStatusCode(201);
     }
 
-    public function show(ManageUserRequest $request, int $user): JsonResponse
+    public function show(ManageUserRequest $request, int $user): UserResource
     {
-        return response()->json($this->findUser($request, $user));
+        return new UserResource($this->findUser($request, $user));
     }
 
-    public function update(UpdateUserRequest $request, int $user): JsonResponse
+    public function update(UpdateUserRequest $request, int $user): UserResource
     {
         $target = $this->findUser($request, $user);
         $data = $request->validated();
@@ -60,16 +62,16 @@ class UserController extends Controller
 
         $target->save();
 
-        return response()->json($target);
+        return new UserResource($target);
     }
 
-    public function updateStatus(UpdateUserStatusRequest $request, int $user): JsonResponse
+    public function updateStatus(UpdateUserStatusRequest $request, int $user): UserResource
     {
         $target = $this->findUser($request, $user);
         $target->status = $request->validated('status');
         $target->save();
 
-        return response()->json($target);
+        return new UserResource($target);
     }
 
     private function findUser(ManageUserRequest $request, int $user): User

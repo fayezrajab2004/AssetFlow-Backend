@@ -25,8 +25,8 @@ class ServiceManagementTest extends TestCase
 
             $this->actingAs($actor)->getJson('/api/services')
                 ->assertOk()
-                ->assertJsonCount(1)
-                ->assertJsonPath('0.id', $ownService->id)
+                ->assertJsonCount(1, 'data')
+                ->assertJsonPath('data.0.id', $ownService->id)
                 ->assertJsonMissing(['id' => $otherService->id]);
         }
     }
@@ -36,14 +36,19 @@ class ServiceManagementTest extends TestCase
         $manager = $this->makeUser('maintenance_manager');
 
         foreach (['critical', 'important', 'normal'] as $criticality) {
-            $this->actingAs($manager)->postJson('/api/services', [
+            $response = $this->actingAs($manager)->postJson('/api/services', [
                 'name' => 'Service '.$criticality,
                 'criticality' => $criticality,
                 'description' => 'Service description',
             ])->assertCreated()
-                ->assertJsonPath('organization_id', $manager->organization_id)
-                ->assertJsonPath('criticality', $criticality)
-                ->assertJsonPath('description', 'Service description');
+                ->assertJsonPath('data.organization_id', $manager->organization_id)
+                ->assertJsonPath('data.criticality', $criticality)
+                ->assertJsonPath('data.description', 'Service description');
+
+            $this->assertEquals(
+                CriticalService::findOrFail($response->json('data.id'))->toArray(),
+                $response->json('data'),
+            );
         }
 
         $this->assertDatabaseCount('critical_services', 3);
@@ -61,8 +66,8 @@ class ServiceManagementTest extends TestCase
 
             $this->actingAs($actor)->getJson("/api/services/{$service->id}")
                 ->assertOk()
-                ->assertJsonPath('id', $service->id)
-                ->assertJsonPath('name', $service->name);
+                ->assertJsonPath('data.id', $service->id)
+                ->assertJsonPath('data.name', $service->name);
         }
     }
 
@@ -76,9 +81,9 @@ class ServiceManagementTest extends TestCase
             'criticality' => 'important',
             'description' => null,
         ])->assertOk()
-            ->assertJsonPath('name', 'Updated Service')
-            ->assertJsonPath('criticality', 'important')
-            ->assertJsonPath('description', null);
+            ->assertJsonPath('data.name', 'Updated Service')
+            ->assertJsonPath('data.criticality', 'important')
+            ->assertJsonPath('data.description', null);
 
         $service->refresh();
         $this->assertNull($service->description);
@@ -86,7 +91,7 @@ class ServiceManagementTest extends TestCase
 
         $this->patchJson("/api/services/{$service->id}", [
             'criticality' => 'normal',
-        ])->assertOk()->assertJsonPath('name', 'Updated Service');
+        ])->assertOk()->assertJsonPath('data.name', 'Updated Service');
     }
 
     public function test_cross_organization_services_are_not_found(): void
@@ -198,7 +203,7 @@ class ServiceManagementTest extends TestCase
         $this->patchJson("/api/services/{$service->id}", [
             'name' => 'Still Local',
             'organization_id' => '',
-        ])->assertOk()->assertJsonPath('organization_id', $manager->organization_id);
+        ])->assertOk()->assertJsonPath('data.organization_id', $manager->organization_id);
 
         $this->assertSame($manager->organization_id, $service->fresh()->organization_id);
         $this->assertDatabaseMissing('critical_services', ['name' => 'Rejected Service']);
