@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\ServiceController;
 use App\Http\Controllers\Api\SiteController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\V1\AssetController;
@@ -47,4 +48,9 @@ Route::middleware(['auth:sanctum', 'active'])->group(function (): void {
     Route::get('users/{user}', [UserController::class, 'show'])->whereNumber('user');
     Route::patch('users/{user}', [UserController::class, 'update'])->whereNumber('user');
     Route::patch('users/{user}/status', [UserController::class, 'updateStatus'])->whereNumber('user');
+
+    Route::get('services', [ServiceController::class, 'index']);
+    Route::post('services', [ServiceController::class, 'store']);
+    Route::get('services/{service}', [ServiceController::class, 'show'])->whereNumber('service');
+    Route::patch('services/{service}', [ServiceController::class, 'update'])->whereNumber('service');
 });
