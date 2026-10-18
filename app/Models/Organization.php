@@ -11,4 +11,9 @@ class Organization extends Model
     {
         return $this->hasMany(Site::class);
     }
+
+    public function issues(): HasMany
+    {
+        return $this->hasMany(Issue::class);
+    }
 }

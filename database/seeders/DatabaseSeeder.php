@@ -26,5 +26,7 @@ class DatabaseSeeder extends Seeder
             'role' => 'maintenance_manager',
             'status' => 'active',
         ]);
+
+        $this->call(IssueSeeder::class);
     }
 }
