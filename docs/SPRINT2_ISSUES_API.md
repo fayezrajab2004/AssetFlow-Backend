@@ -5,9 +5,8 @@ by the separate AI workstream and is not implemented here.
 
 ## Route convention
 
-The Sprint 2 plan lists `/api/v1`, but the team's latest approved Sprint 1
-contract removed URL versioning. These endpoints therefore follow the active
-project convention and use `/api`.
+Issue routes use the established Sprint 1 convention: `/api/...` without URL
+versioning. Keep this convention when adding the AI analysis endpoint.
 
 All routes require a valid Laravel Sanctum session and an active user.
 
