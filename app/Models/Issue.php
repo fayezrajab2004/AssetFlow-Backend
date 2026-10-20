@@ -7,6 +7,7 @@ use Database\Factories\IssueFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Issue extends Model
 {
@@ -31,6 +32,11 @@ class Issue extends Model
     public function reporter(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reported_by');
+    }
+
+    public function aiAnalysis(): HasOne
+    {
+        return $this->hasOne(IssueAiAnalysis::class);
     }
 
     protected function casts(): array
