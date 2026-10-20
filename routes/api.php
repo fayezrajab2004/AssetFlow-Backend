@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\IssueController;
 use App\Http\Controllers\Api\ServiceController;
 use App\Http\Controllers\Api\SiteController;
 use App\Http\Controllers\Api\UserController;
@@ -11,6 +12,16 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['auth:sanctum', 'active'])
     ->group(function (): void {
         Route::get('me', [AuthController::class, 'me']);
+
+        Route::post('issues', [IssueController::class, 'store'])
+            ->name('issues.store');
+        Route::get('issues', [IssueController::class, 'index'])
+            ->name('issues.index');
+        Route::get('my-issues', [IssueController::class, 'myIssues'])
+            ->name('issues.mine');
+        Route::get('issues/{issue}', [IssueController::class, 'show'])
+            ->whereNumber('issue')
+            ->name('issues.show');
 
         Route::get('sites', [SiteController::class, 'index']);
         Route::post('sites', [SiteController::class, 'store']);
