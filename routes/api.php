@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\IssueAnalysisController;
 use App\Http\Controllers\Api\IssueController;
 use App\Http\Controllers\Api\ServiceController;
 use App\Http\Controllers\Api\SiteController;
@@ -22,6 +23,10 @@ Route::middleware(['auth:sanctum', 'active'])
         Route::get('issues/{issue}', [IssueController::class, 'show'])
             ->whereNumber('issue')
             ->name('issues.show');
+
+        Route::post('issues/{issue}/analyze', [IssueAnalysisController::class, 'analyze'])
+            ->whereNumber('issue')
+            ->name('issues.analyze');
 
         Route::get('sites', [SiteController::class, 'index']);
         Route::post('sites', [SiteController::class, 'store']);
