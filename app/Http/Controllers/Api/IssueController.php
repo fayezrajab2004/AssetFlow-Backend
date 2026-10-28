@@ -10,7 +10,9 @@ use App\Http\Requests\Issues\ListMyIssuesRequest;
 use App\Http\Requests\Issues\ViewIssueRequest;
 use App\Http\Resources\Issues\IssueResource;
 use App\Models\Issue;
+use App\Support\ServiceImpactCalculator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Symfony\Component\HttpFoundation\Response;
@@ -41,15 +43,38 @@ class IssueController extends Controller
             ->setStatusCode(Response::HTTP_CREATED);
     }
 
-    public function show(ViewIssueRequest $request, int $issue): IssueResource
-    {
-        $query = $this->organizationIssues($request->user()->organization_id);
+    public function show(
+        ViewIssueRequest $request,
+        int $issue,
+        ServiceImpactCalculator $impactCalculator,
+    ): IssueResource {
+        $organizationId = $request->user()->organization_id;
+        $query = $this->organizationIssues($organizationId)
+            ->whereHas('asset', fn (Builder $asset) => $asset
+                ->where('organization_id', $organizationId));
 
         if ($request->user()->role === 'reporter') {
             $query->where('reported_by', $request->user()->id);
         }
 
-        return new IssueResource($query->findOrFail($issue));
+        $issue = $query->findOrFail($issue);
+        $issue->asset->load([
+            'criticalServices' => fn (BelongsToMany $services) => $services
+                ->where('critical_services.organization_id', $organizationId)
+                ->select([
+                    'critical_services.id',
+                    'critical_services.name',
+                    'critical_services.criticality',
+                ])
+                ->orderBy('critical_services.id'),
+        ]);
+
+        $impact = $impactCalculator->calculate($issue->asset->criticalServices);
+
+        return (new IssueResource($issue))->withImpact([
+            'level' => $impact['level'],
+            'affected_services' => $impact['affected_services'],
+        ]);
     }
 
     public function myIssues(ListMyIssuesRequest $request): AnonymousResourceCollection

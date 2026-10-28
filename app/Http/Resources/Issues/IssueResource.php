@@ -7,6 +7,19 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 class IssueResource extends JsonResource
 {
+    /** @var array{level: string, affected_services: list<array{id: int, name: string, criticality: string}>}|null */
+    private ?array $impact = null;
+
+    /**
+     * @param  array{level: string, affected_services: list<array{id: int, name: string, criticality: string}>}  $impact
+     */
+    public function withImpact(array $impact): static
+    {
+        $this->impact = $impact;
+
+        return $this;
+    }
+
     public function toArray(Request $request): array
     {
         return [
@@ -31,6 +44,7 @@ class IssueResource extends JsonResource
                     'name' => $this->reporter->name,
                 ],
             ),
+            'impact' => $this->when($this->impact !== null, fn () => $this->impact),
             'created_at' => $this->created_at?->toISOString(),
             'updated_at' => $this->updated_at?->toISOString(),
         ];
