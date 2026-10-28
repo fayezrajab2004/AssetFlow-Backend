@@ -1,0 +1,41 @@
+<?php
+
+use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\SiteController;
+use App\Http\Controllers\Api\V1\AssetController;
+use App\Http\Controllers\Api\V1\AssetServiceController;
+use Illuminate\Support\Facades\Route;
+
+Route::prefix('v1')
+    ->middleware(['auth:sanctum', 'active'])
+    ->group(function (): void {
+        Route::get('me', [AuthController::class, 'me']);
+
+        Route::get('sites', [SiteController::class, 'index']);
+        Route::post('sites', [SiteController::class, 'store']);
+        Route::get('sites/{site}', [SiteController::class, 'show']);
+        Route::patch('sites/{site}', [SiteController::class, 'update']);
+
+        Route::apiResource('assets', AssetController::class)
+            ->only(['index', 'store', 'show'])
+            ->where(['asset' => '[0-9]+']);
+
+        Route::patch('assets/{asset}', [AssetController::class, 'update'])
+            ->whereNumber('asset')
+            ->name('assets.update');
+
+        Route::post(
+            'assets/{asset}/services',
+            [AssetServiceController::class, 'store'],
+        )
+            ->whereNumber('asset')
+            ->name('assets.services.store');
+
+        Route::delete(
+            'assets/{asset}/services/{service}',
+            [AssetServiceController::class, 'destroy'],
+        )
+            ->whereNumber('asset')
+            ->whereNumber('service')
+            ->name('assets.services.destroy');
+    });
