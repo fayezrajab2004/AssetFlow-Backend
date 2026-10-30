@@ -5,6 +5,7 @@ namespace Tests\Feature\Issues;
 use App\Models\Asset;
 use App\Models\CriticalService;
 use App\Models\Issue;
+use App\Models\IssueAiAnalysis;
 use App\Models\Organization;
 use App\Models\Site;
 use App\Models\User;
@@ -48,7 +49,11 @@ class ServiceImpactTest extends TestCase
         $this->getJson($path)
             ->assertOk()
             ->assertJsonPath('data.impact.level', 'unknown')
-            ->assertJsonCount(0, 'data.impact.affected_services');
+            ->assertJsonCount(0, 'data.impact.affected_services')
+            ->assertJsonPath('data.priority.level', null)
+            ->assertJsonPath('data.priority.severity_used', null)
+            ->assertJsonPath('data.priority.severity_source', null)
+            ->assertJsonPath('data.priority.reason', 'Priority cannot be calculated because the impact is unknown.');
 
         $service = $this->makeService($manager->organization_id, 'Cooling', 'normal');
         $asset->criticalServices()->attach($service->id);
@@ -144,6 +149,61 @@ class ServiceImpactTest extends TestCase
             ));
 
         $this->assertLessThanOrEqual(5, $selectQueries->count());
+    }
+
+    public function test_completed_ai_analysis_produces_explained_priority(): void
+    {
+        [$manager, , $asset, $issue] = $this->makeContext();
+        $service = $this->makeService($manager->organization_id, 'Water Supply', 'critical');
+        $asset->criticalServices()->attach($service->id);
+        IssueAiAnalysis::create([
+            'issue_id' => $issue->id,
+            'severity' => 'low',
+            'status' => 'completed',
+        ]);
+
+        $this->actingAs($manager, 'web')
+            ->getJson("/api/issues/{$issue->id}")
+            ->assertOk()
+            ->assertJsonPath('data.impact.level', 'high')
+            ->assertJsonPath('data.priority.level', 'medium')
+            ->assertJsonPath('data.priority.severity_used', 'low')
+            ->assertJsonPath('data.priority.severity_source', 'ai')
+            ->assertJsonPath('data.priority.manual_severity', null)
+            ->assertJsonPath(
+                'data.priority.reason',
+                'Priority is medium because the issue has high impact on Water Supply and AI-assessed severity of low.',
+            );
+    }
+
+    public function test_missing_or_failed_ai_does_not_invent_priority(): void
+    {
+        [$manager, , $asset, $issue] = $this->makeContext();
+        $service = $this->makeService($manager->organization_id, 'Elevators', 'important');
+        $asset->criticalServices()->attach($service->id);
+        $this->actingAs($manager, 'web');
+        $path = "/api/issues/{$issue->id}";
+
+        $this->getJson($path)
+            ->assertOk()
+            ->assertJsonPath('data.priority.level', null)
+            ->assertJsonPath('data.priority.reason', 'Priority cannot be calculated because severity is unavailable.');
+
+        $analysis = IssueAiAnalysis::create([
+            'issue_id' => $issue->id,
+            'severity' => 'high',
+            'status' => 'failed',
+        ]);
+        $this->getJson($path)
+            ->assertJsonPath('data.priority.level', null)
+            ->assertJsonPath('data.priority.severity_source', null);
+
+        $analysis->status = 'completed';
+        $analysis->save();
+        $this->getJson($path)
+            ->assertJsonPath('data.priority.level', 'high')
+            ->assertJsonPath('data.priority.severity_used', 'high')
+            ->assertJsonPath('data.priority.severity_source', 'ai');
     }
 
     public function test_calculator_exposes_decisive_service_only_for_valid_input(): void

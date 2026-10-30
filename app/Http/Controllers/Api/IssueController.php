@@ -10,7 +10,10 @@ use App\Http\Requests\Issues\ListMyIssuesRequest;
 use App\Http\Requests\Issues\ViewIssueRequest;
 use App\Http\Resources\Issues\IssueResource;
 use App\Models\Issue;
+use App\Support\PriorityCalculator;
+use App\Support\PriorityExplainer;
 use App\Support\ServiceImpactCalculator;
+use App\Support\SeverityResolver;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Http\JsonResponse;
@@ -47,9 +50,14 @@ class IssueController extends Controller
         ViewIssueRequest $request,
         int $issue,
         ServiceImpactCalculator $impactCalculator,
+        SeverityResolver $severityResolver,
+        PriorityCalculator $priorityCalculator,
+        PriorityExplainer $priorityExplainer,
     ): IssueResource {
         $organizationId = $request->user()->organization_id;
         $query = $this->organizationIssues($organizationId)
+            ->with(['aiAnalysis' => fn ($analysis) => $analysis
+                ->select(['issue_id', 'severity', 'status'])])
             ->whereHas('asset', fn (Builder $asset) => $asset
                 ->where('organization_id', $organizationId));
 
@@ -70,10 +78,29 @@ class IssueController extends Controller
         ]);
 
         $impact = $impactCalculator->calculate($issue->asset->criticalServices);
+        $severity = $severityResolver->resolve(
+            $issue->manual_severity,
+            $issue->aiAnalysis?->severity,
+            $issue->aiAnalysis?->status,
+        );
+        $priority = $priorityCalculator->calculate($impact['level'], $severity['severity']);
+        $reason = $priorityExplainer->explain(
+            $impact['level'],
+            $severity['severity'],
+            $severity['source'],
+            $priority,
+            $impact['decisive_service']['name'] ?? null,
+        );
 
         return (new IssueResource($issue))->withImpact([
             'level' => $impact['level'],
             'affected_services' => $impact['affected_services'],
+        ])->withPriority([
+            'level' => $priority,
+            'severity_used' => $severity['severity'],
+            'severity_source' => $severity['source'],
+            'manual_severity' => $issue->manual_severity,
+            'reason' => $reason,
         ]);
     }
 

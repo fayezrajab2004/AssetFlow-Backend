@@ -5,7 +5,8 @@ severity calculation belong to the separate Priority workstream.
 
 ## Existing endpoint
 
-`GET /api/issues/{issue}` keeps the Sprint 2 issue fields and adds `data.impact`:
+`GET /api/issues/{issue}` keeps the Sprint 2 issue fields and adds `data.impact`
+and `data.priority`:
 
 ```json
 {
@@ -17,6 +18,13 @@ severity calculation belong to the separate Priority workstream.
       "affected_services": [
         { "id": 4, "name": "Water Supply", "criticality": "critical" }
       ]
+    },
+    "priority": {
+      "level": "medium",
+      "severity_used": "low",
+      "severity_source": "ai",
+      "manual_severity": null,
+      "reason": "Priority is medium because the issue has high impact on Water Supply and AI-assessed severity of low."
     }
   }
 }
@@ -37,14 +45,18 @@ prefix, no new impact route, and no client-supplied impact value.
 - The existing Sanctum, active-user, role, and organization checks remain in
   force; a foreign issue returns `404`.
 
-## Priority integration handoff
+## Priority integration
 
 `ServiceImpactCalculator::calculate()` also returns an internal
 `decisive_service` (`id`, `name`, `criticality`, or `null`) for the Priority
 workstream's explanation. It is not an extra public field in `data.impact`.
 
-The approved final contract adds `data.priority` to this same details response
-with `level`, `severity_used`, `severity_source`, `manual_severity`, and
-`reason`. That object is not emitted by this branch until the separate
-PriorityCalculator and SeverityResolver are available and integrated. Do not
-represent missing Priority code as a calculated result.
+The details endpoint passes `impact.level` and the resolved severity to
+`PriorityCalculator`, then passes the result and decisive service name to
+`PriorityExplainer`. Severity comes from `SeverityResolver`: a manual value
+takes precedence over a completed AI analysis. Without usable impact or
+severity, `priority.level` is `null` and `reason` explains why.
+
+The manual severity database column and PATCH endpoint belong to the Priority
+workstream. Until they are merged, `manual_severity` remains `null` in the
+details response.
