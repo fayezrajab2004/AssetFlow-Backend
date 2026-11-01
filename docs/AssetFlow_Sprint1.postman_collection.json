@@ -1,8 +1,8 @@
 {
   "info": {
-    "name": "AssetFlow — Sprint 1 & 2 API",
+    "name": "AssetFlow — Sprint 1, 2 & 3 API",
     "_postman_id": "4f2287eb-47c6-4860-9bb7-a0f1c2e5c75e",
-    "description": "# AssetFlow Sprint 1 & 2 API\n\nOfficial local frontend handoff for the implemented Sprint 1 and Sprint 2 endpoints. Auth uses Laravel Sanctum stateful SPA cookies and CSRF, never Bearer tokens. Set `base_url` to `http://localhost:8000` and use `localhost` consistently. In Postman Cookies → Domains allowlist, add `localhost` (host only) so collection scripts can read cookies. The collection pre-request script sets `Origin: http://localhost:5173`, which Sanctum requires to apply session middleware to `/api/*` requests. Collection variables `login_email` and `login_password` are intentionally blank; set them locally and avoid exporting them. See `docs/POSTMAN_SETUP.md` for Arabic setup instructions.\n\n## Recommended happy path\n1. Authentication → CSRF Cookie → Obtain CSRF Cookie.\n2. Authentication → Login → Success.\n3. Authentication → GET /api/me → Current User.\n4. Create User, Create Site, Create Asset, Create Critical Service, Link Service, Show Asset.\n5. Run Duplicate Link before Unlink; run Logout last.\n\nCreate requests save user_id, site_id, asset_id, service_id; asset creation also saves asset_code. User email and asset code use `{{$guid}}` to avoid repeat-run uniqueness collisions. Do not run the entire collection sequentially: Guest, Technician, Reporter, Inactive, and Foreign scenarios need manual account/cookie setup. No request resets or deletes a database. Saved responses are illustrative; IDs/timestamps and Laravel validation messages vary. This collection was statically checked against routes and source; the cookie flow must be verified against a running local server before claiming live execution.\n\n## Sprint 2 workflow\nSee the Sprint 2 folder. Sign in as a reporter to create and list your own Issues, then as a maintenance_manager in the same organization to list, view, and analyze them. AI results are preliminary suggestions, not confirmed diagnoses. Existing Sprint 1 requests and Sanctum cookie settings are unchanged.",
+    "description": "# AssetFlow Sprint 1, 2 & 3 API\n\nOfficial local frontend handoff for the implemented Sprint 1, Sprint 2, and Sprint 3 endpoints. Auth uses Laravel Sanctum stateful SPA cookies and CSRF, never Bearer tokens. Set `base_url` to `http://localhost:8000` and use `localhost` consistently. In Postman Cookies → Domains allowlist, add `localhost` (host only) so collection scripts can read cookies. The collection pre-request script sets `Origin: http://localhost:5173`, which Sanctum requires to apply session middleware to `/api/*` requests. Collection variables `login_email` and `login_password` are intentionally blank; set them locally and avoid exporting them. See `docs/POSTMAN_SETUP.md` for Arabic setup instructions.\n\n## Recommended happy path\n1. Authentication → CSRF Cookie → Obtain CSRF Cookie.\n2. Authentication → Login → Success.\n3. Authentication → GET /api/me → Current User.\n4. Create User, Create Site, Create Asset, Create Critical Service, Link Service, Show Asset.\n5. Run Duplicate Link before Unlink; run Logout last.\n\nCreate requests save user_id, site_id, asset_id, service_id; asset creation also saves asset_code. User email and asset code use `{{$guid}}` to avoid repeat-run uniqueness collisions. Do not run the entire collection sequentially: Guest, Technician, Reporter, Inactive, and Foreign scenarios need manual account/cookie setup. No request resets or deletes a database. Saved responses are illustrative; IDs/timestamps and Laravel validation messages vary. This collection was statically checked against routes and source; the cookie flow must be verified against a running local server before claiming live execution.\n\n## Sprint 2 workflow\nSee the Sprint 2 folder. Sign in as a reporter to create and list your own Issues, then as a maintenance_manager in the same organization to list, view, and analyze them. AI results are preliminary suggestions, not confirmed diagnoses. Existing Sprint 1 requests and Sanctum cookie settings are unchanged.\n\n## Sprint 3 workflow\nUnder Sprint 2 > Issues Management, an active maintenance manager can set or clear manual severity for an Issue in their organization. Run Show Issue afterward to see recalculated impact and priority. The details request is also available to the Issue reporter. The severity update returns only the saved override; priority and impact appear on Show Issue.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -7101,7 +7101,7 @@
       "item": [
         {
           "name": "Issues Management",
-          "description": "Four implemented Issue routes for reporter and maintenance_manager workflows.",
+          "description": "Five implemented Issue routes for reporter and maintenance_manager workflows, including the Sprint 3 manual severity override.",
           "item": [
             {
               "name": "POST /api/issues",
@@ -8341,7 +8341,7 @@
             },
             {
               "name": "GET /api/issues/:issue_id",
-              "description": "Show one Issue. Required role: active maintenance_manager in its organization, or the active reporter who submitted it.\nPath: issue_id numeric Issue ID saved by Create Issue. No query parameters or body.\nHTTP 200 returns one IssueResource under data with limited asset and reporter summaries. AI analysis is not included.\nErrors: 401 guest; 403 unsupported role or inactive; 404 missing Issue, foreign organization Issue, or Issue from another reporter.\nReact: 404 hides foreign and other reporter records; do not reveal their existence.",
+              "description": "Show one Issue. Required role: active maintenance_manager in its organization, or the active reporter who submitted it.\nPath: issue_id numeric Issue ID saved by Create Issue. No query parameters or body.\nHTTP 200 returns one IssueResource under data with limited asset and reporter summaries, plus impact and priority. AI analysis itself is not included. impact.level is low, medium, high, or unknown. impact.affected_services is an array of linked services in the same organization, each with numeric id, string name, and string criticality. priority has nullable level (low/medium/high), nullable severity_used (low/medium/high), nullable severity_source (manual/ai), nullable manual_severity (low/medium/high), and string reason. impact and priority are included on this details response; issue list and create responses do not include them.\nAffected services come from the Issue asset links, limited to the caller organization. Criticality normal/important/critical maps to low/medium/high impact; the highest wins. No services or an unexpected criticality gives unknown impact. A manual severity takes precedence. Otherwise AI severity is used only when the analysis status is completed and its severity is low, medium, or high. With neither, severity_used and severity_source are null. Clearing a manual override restores eligible AI severity.\nPriority by impact/severity: low+low=low, low+medium=low, low+high=medium; medium+low=low, medium+medium=medium, medium+high=high; high+low=medium, high+medium=high, high+high=high. Unknown impact or unavailable severity produces null priority.level. The reason explains the result using the decisive service name and severity source when available, or states why calculation is unavailable. These calculations have no separate public routes.\nErrors: 401 guest; 403 unsupported role or inactive; 404 missing Issue, foreign organization Issue, or Issue from another reporter.\nReact: 404 hides foreign and other reporter records; do not reveal their existence.",
               "item": [
                 {
                   "name": "Success — Show Issue",
@@ -8371,7 +8371,7 @@
                         }
                       ]
                     },
-                    "description": "Purpose: Show a permitted Issue.\nAuthentication: active Laravel Sanctum stateful session; no Bearer token. Collection script supplies Origin and X-XSRF-TOKEN for POST.\nPrerequisites: Sign in as its reporter or a manager in the same organization; set issue_id.\nExpected: HTTP 200."
+                    "description": "Purpose: Show a permitted Issue with current impact and priority.\nAuthentication: active Laravel Sanctum stateful session; no Bearer token. Collection script supplies Origin.\nPrerequisites: Sign in as its reporter or a manager in the same organization; set issue_id. Link critical services to its asset to see a known impact.\nExpected: HTTP 200. Impact and priority are recalculated on each details request."
                   },
                   "event": [
                     {
@@ -8379,7 +8379,26 @@
                       "script": {
                         "type": "text/javascript",
                         "exec": [
-                          "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                          "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                          "if (pm.response.code === 200) {",
+                          "  const data = pm.response.json().data;",
+                          "  pm.test('Sprint 3 impact and priority structure', function () {",
+                          "    pm.expect(data).to.be.an('object');",
+                          "    pm.expect(data.impact).to.be.an('object');",
+                          "    pm.expect(['low', 'medium', 'high', 'unknown']).to.include(data.impact.level);",
+                          "    pm.expect(data.impact.affected_services).to.be.an('array');",
+                          "    data.impact.affected_services.forEach(function (service) {",
+                          "      pm.expect(service.id).to.be.a('number');",
+                          "      pm.expect(service.name).to.be.a('string');",
+                          "      pm.expect(service.criticality).to.be.a('string');",
+                          "    });",
+                          "    pm.expect(data.priority).to.be.an('object');",
+                          "    ['level', 'severity_used', 'severity_source', 'manual_severity', 'reason'].forEach(function (key) { pm.expect(data.priority).to.have.property(key); });",
+                          "    ['level', 'severity_used', 'manual_severity'].forEach(function (key) { pm.expect([null, 'low', 'medium', 'high']).to.include(data.priority[key]); });",
+                          "    pm.expect([null, 'manual', 'ai']).to.include(data.priority.severity_source);",
+                          "    pm.expect(data.priority.reason).to.be.a('string');",
+                          "  });",
+                          "}"
                         ]
                       }
                     }
@@ -8413,7 +8432,7 @@
                             }
                           ]
                         },
-                        "description": "Purpose: Show a permitted Issue.\nAuthentication: active Laravel Sanctum stateful session; no Bearer token. Collection script supplies Origin and X-XSRF-TOKEN for POST.\nPrerequisites: Sign in as its reporter or a manager in the same organization; set issue_id.\nExpected: HTTP 200."
+                        "description": "Purpose: Show a permitted Issue with current impact and priority.\nAuthentication: active Laravel Sanctum stateful session; no Bearer token. Collection script supplies Origin.\nPrerequisites: Sign in as its reporter or a manager in the same organization; set issue_id. Link critical services to its asset to see a known impact.\nExpected: HTTP 200. Impact and priority are recalculated on each details request."
                       },
                       "status": "OK",
                       "code": 200,
@@ -8423,7 +8442,7 @@
                           "value": "application/json"
                         }
                       ],
-                      "body": "{\n  \"data\": {\n    \"id\": 45,\n    \"organization_id\": 7,\n    \"asset_id\": 12,\n    \"reported_by\": 31,\n    \"description\": \"The generator makes an unusual noise during startup.\",\n    \"status\": \"reported\",\n    \"asset\": {\n      \"id\": 12,\n      \"name\": \"Generator\",\n      \"code\": \"GEN-012\"\n    },\n    \"reporter\": {\n      \"id\": 31,\n      \"name\": \"Rana Ahmad\"\n    },\n    \"created_at\": \"2026-10-20T10:30:00.000000Z\",\n    \"updated_at\": \"2026-10-20T10:30:00.000000Z\"\n  }\n}",
+                      "body": "{\n  \"data\": {\n    \"id\": 45,\n    \"organization_id\": 7,\n    \"asset_id\": 12,\n    \"reported_by\": 31,\n    \"description\": \"The generator makes an unusual noise during startup.\",\n    \"status\": \"reported\",\n    \"asset\": {\n      \"id\": 12,\n      \"name\": \"Generator\",\n      \"code\": \"GEN-012\"\n    },\n    \"reporter\": {\n      \"id\": 31,\n      \"name\": \"Rana Ahmad\"\n    },\n    \"impact\": {\n      \"level\": \"high\",\n      \"affected_services\": [\n        {\n          \"id\": 4,\n          \"name\": \"Water Supply\",\n          \"criticality\": \"critical\"\n        }\n      ]\n    },\n    \"priority\": {\n      \"level\": \"medium\",\n      \"severity_used\": \"low\",\n      \"severity_source\": \"ai\",\n      \"manual_severity\": null,\n      \"reason\": \"Priority is medium because the issue has high impact on Water Supply and AI-assessed severity of low.\"\n    },\n    \"created_at\": \"2026-10-20T10:30:00.000000Z\",\n    \"updated_at\": \"2026-10-20T10:30:00.000000Z\"\n  }\n}",
                       "_postman_previewlanguage": "json"
                     }
                   ]
@@ -8764,6 +8783,256 @@
                         }
                       ],
                       "body": "{\n  \"message\": \"Unauthenticated.\"\n}",
+                      "_postman_previewlanguage": "json"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "PATCH /api/issues/:issue_id/severity",
+              "description": "Set or clear manual severity for an Issue in the authenticated organization. Only an active maintenance_manager is authorized. Send manual_severity as low, medium, high, or null; null clears the override, while omitting the key is invalid. HTTP 200 returns message and data.issue_id (number) plus data.manual_severity (string or null). The PATCH response does not include calculated impact or priority; use Show Issue to see those values. Errors: 401 unauthenticated; 403 unauthorized role or inactive account; 404 missing or foreign organization Issue; 422 invalid or missing manual_severity.",
+              "item": [
+                {
+                  "name": "Success — Set Manual Severity",
+                  "request": {
+                    "method": "PATCH",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json"
+                      },
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/issues/:issue_id/severity",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "issues",
+                        ":issue_id",
+                        "severity"
+                      ],
+                      "variable": [
+                        {
+                          "key": "issue_id",
+                          "value": "{{issue_id}}",
+                          "description": "Numeric Issue ID saved from Create Issue; must belong to the signed-in manager organization."
+                        }
+                      ]
+                    },
+                    "description": "Purpose: Set the manual override to high.\nAuthentication: active Laravel Sanctum stateful session; no Bearer token. Collection script supplies Origin and X-XSRF-TOKEN.\nPrerequisites: Sign in as an active maintenance_manager in the Issue organization; set issue_id. Run Set Manual Severity before Clear to observe a change.\nExpected: HTTP 200. Supported values: low, medium, high, or null. Missing or invalid manual_severity returns 422; guest 401; unsupported role or inactive account 403; missing or foreign Issue 404.",
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"manual_severity\": \"high\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                          "if (pm.response.code === 200) {",
+                          "  const response = pm.response.json();",
+                          "  pm.test('Saved manual severity response', function () {",
+                          "    pm.expect(response.message).to.eql('Issue severity updated successfully.');",
+                          "    pm.expect(response.data).to.be.an('object');",
+                          "    pm.expect(response.data.issue_id).to.be.a('number');",
+                          "    pm.expect(response.data.manual_severity).to.eql(\"high\");",
+                          "  });",
+                          "}"
+                        ]
+                      }
+                    }
+                  ],
+                  "response": [
+                    {
+                      "name": "Illustrative — HTTP 200",
+                      "originalRequest": {
+                        "method": "PATCH",
+                        "header": [
+                          {
+                            "key": "Accept",
+                            "value": "application/json"
+                          },
+                          {
+                            "key": "Content-Type",
+                            "value": "application/json"
+                          }
+                        ],
+                        "url": {
+                          "raw": "{{base_url}}/api/issues/:issue_id/severity",
+                          "host": [
+                            "{{base_url}}"
+                          ],
+                          "path": [
+                            "api",
+                            "issues",
+                            ":issue_id",
+                            "severity"
+                          ],
+                          "variable": [
+                            {
+                              "key": "issue_id",
+                              "value": "{{issue_id}}",
+                              "description": "Numeric Issue ID saved from Create Issue; must belong to the signed-in manager organization."
+                            }
+                          ]
+                        },
+                        "description": "Purpose: Set the manual override to high.\nAuthentication: active Laravel Sanctum stateful session; no Bearer token. Collection script supplies Origin and X-XSRF-TOKEN.\nPrerequisites: Sign in as an active maintenance_manager in the Issue organization; set issue_id. Run Set Manual Severity before Clear to observe a change.\nExpected: HTTP 200. Supported values: low, medium, high, or null. Missing or invalid manual_severity returns 422; guest 401; unsupported role or inactive account 403; missing or foreign Issue 404.",
+                        "body": {
+                          "mode": "raw",
+                          "raw": "{\n  \"manual_severity\": \"high\"\n}",
+                          "options": {
+                            "raw": {
+                              "language": "json"
+                            }
+                          }
+                        }
+                      },
+                      "status": "OK",
+                      "code": 200,
+                      "header": [
+                        {
+                          "key": "Content-Type",
+                          "value": "application/json"
+                        }
+                      ],
+                      "body": "{\n  \"message\": \"Issue severity updated successfully.\",\n  \"data\": {\n    \"issue_id\": 45,\n    \"manual_severity\": \"high\"\n  }\n}",
+                      "_postman_previewlanguage": "json"
+                    }
+                  ]
+                },
+                {
+                  "name": "Success — Clear Manual Severity",
+                  "request": {
+                    "method": "PATCH",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json"
+                      },
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/issues/:issue_id/severity",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "issues",
+                        ":issue_id",
+                        "severity"
+                      ],
+                      "variable": [
+                        {
+                          "key": "issue_id",
+                          "value": "{{issue_id}}",
+                          "description": "Numeric Issue ID saved from Create Issue; must belong to the signed-in manager organization."
+                        }
+                      ]
+                    },
+                    "description": "Purpose: Clear the manual override; an eligible completed AI severity is used on the next Show Issue request.\nAuthentication: active Laravel Sanctum stateful session; no Bearer token. Collection script supplies Origin and X-XSRF-TOKEN.\nPrerequisites: Sign in as an active maintenance_manager in the Issue organization; set issue_id. Run Set Manual Severity before Clear to observe a change.\nExpected: HTTP 200. Supported values: low, medium, high, or null. Missing or invalid manual_severity returns 422; guest 401; unsupported role or inactive account 403; missing or foreign Issue 404.",
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"manual_severity\": null\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                          "if (pm.response.code === 200) {",
+                          "  const response = pm.response.json();",
+                          "  pm.test('Saved manual severity response', function () {",
+                          "    pm.expect(response.message).to.eql('Issue severity updated successfully.');",
+                          "    pm.expect(response.data).to.be.an('object');",
+                          "    pm.expect(response.data.issue_id).to.be.a('number');",
+                          "    pm.expect(response.data.manual_severity).to.eql(null);",
+                          "  });",
+                          "}"
+                        ]
+                      }
+                    }
+                  ],
+                  "response": [
+                    {
+                      "name": "Illustrative — HTTP 200",
+                      "originalRequest": {
+                        "method": "PATCH",
+                        "header": [
+                          {
+                            "key": "Accept",
+                            "value": "application/json"
+                          },
+                          {
+                            "key": "Content-Type",
+                            "value": "application/json"
+                          }
+                        ],
+                        "url": {
+                          "raw": "{{base_url}}/api/issues/:issue_id/severity",
+                          "host": [
+                            "{{base_url}}"
+                          ],
+                          "path": [
+                            "api",
+                            "issues",
+                            ":issue_id",
+                            "severity"
+                          ],
+                          "variable": [
+                            {
+                              "key": "issue_id",
+                              "value": "{{issue_id}}",
+                              "description": "Numeric Issue ID saved from Create Issue; must belong to the signed-in manager organization."
+                            }
+                          ]
+                        },
+                        "description": "Purpose: Clear the manual override; an eligible completed AI severity is used on the next Show Issue request.\nAuthentication: active Laravel Sanctum stateful session; no Bearer token. Collection script supplies Origin and X-XSRF-TOKEN.\nPrerequisites: Sign in as an active maintenance_manager in the Issue organization; set issue_id. Run Set Manual Severity before Clear to observe a change.\nExpected: HTTP 200. Supported values: low, medium, high, or null. Missing or invalid manual_severity returns 422; guest 401; unsupported role or inactive account 403; missing or foreign Issue 404.",
+                        "body": {
+                          "mode": "raw",
+                          "raw": "{\n  \"manual_severity\": null\n}",
+                          "options": {
+                            "raw": {
+                              "language": "json"
+                            }
+                          }
+                        }
+                      },
+                      "status": "OK",
+                      "code": 200,
+                      "header": [
+                        {
+                          "key": "Content-Type",
+                          "value": "application/json"
+                        }
+                      ],
+                      "body": "{\n  \"message\": \"Issue severity updated successfully.\",\n  \"data\": {\n    \"issue_id\": 45,\n    \"manual_severity\": null\n  }\n}",
                       "_postman_previewlanguage": "json"
                     }
                   ]
