@@ -206,6 +206,79 @@ class ServiceImpactTest extends TestCase
             ->assertJsonPath('data.priority.severity_source', 'ai');
     }
 
+    public function test_manual_severity_overrides_ai_and_clearing_restores_ai_priority(): void
+    {
+        [$manager, , $asset, $issue] = $this->makeContext();
+        $service = $this->makeService($manager->organization_id, 'Water Supply', 'critical');
+        $asset->criticalServices()->attach($service->id);
+        IssueAiAnalysis::create([
+            'issue_id' => $issue->id,
+            'severity' => 'low',
+            'status' => 'completed',
+        ]);
+        $this->actingAs($manager, 'web');
+        $path = "/api/issues/{$issue->id}";
+
+        $this->getJson($path)
+            ->assertJsonPath('data.priority.level', 'medium')
+            ->assertJsonPath('data.priority.severity_source', 'ai');
+
+        $this->patchJson("{$path}/severity", ['manual_severity' => 'high'])
+            ->assertOk();
+        $this->getJson($path)
+            ->assertOk()
+            ->assertJsonPath('data.priority.level', 'high')
+            ->assertJsonPath('data.priority.severity_used', 'high')
+            ->assertJsonPath('data.priority.severity_source', 'manual')
+            ->assertJsonPath('data.priority.manual_severity', 'high')
+            ->assertJsonPath(
+                'data.priority.reason',
+                'Priority is high because the issue has high impact on Water Supply and manually set severity of high.',
+            );
+
+        $this->patchJson("{$path}/severity", ['manual_severity' => null])
+            ->assertOk();
+        $this->getJson($path)
+            ->assertOk()
+            ->assertJsonPath('data.priority.level', 'medium')
+            ->assertJsonPath('data.priority.severity_used', 'low')
+            ->assertJsonPath('data.priority.severity_source', 'ai')
+            ->assertJsonPath('data.priority.manual_severity', null);
+    }
+
+    public function test_manual_severity_calculates_priority_without_ai(): void
+    {
+        [$manager, , $asset, $issue] = $this->makeContext();
+        $service = $this->makeService($manager->organization_id, 'Elevators', 'important');
+        $asset->criticalServices()->attach($service->id);
+        $this->actingAs($manager, 'web');
+
+        $this->patchJson("/api/issues/{$issue->id}/severity", ['manual_severity' => 'high'])
+            ->assertOk();
+        $this->getJson("/api/issues/{$issue->id}")
+            ->assertOk()
+            ->assertJsonPath('data.impact.level', 'medium')
+            ->assertJsonPath('data.priority.level', 'high')
+            ->assertJsonPath('data.priority.severity_used', 'high')
+            ->assertJsonPath('data.priority.severity_source', 'manual');
+    }
+
+    public function test_manual_severity_does_not_create_priority_without_affected_services(): void
+    {
+        [$manager, , , $issue] = $this->makeContext();
+        $this->actingAs($manager, 'web');
+
+        $this->patchJson("/api/issues/{$issue->id}/severity", ['manual_severity' => 'high'])
+            ->assertOk();
+        $this->getJson("/api/issues/{$issue->id}")
+            ->assertOk()
+            ->assertJsonPath('data.impact.level', 'unknown')
+            ->assertJsonPath('data.priority.level', null)
+            ->assertJsonPath('data.priority.severity_used', 'high')
+            ->assertJsonPath('data.priority.severity_source', 'manual')
+            ->assertJsonPath('data.priority.reason', 'Priority cannot be calculated because the impact is unknown.');
+    }
+
     public function test_calculator_exposes_decisive_service_only_for_valid_input(): void
     {
         $calculator = new ServiceImpactCalculator;

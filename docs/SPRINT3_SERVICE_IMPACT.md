@@ -57,6 +57,7 @@ The details endpoint passes `impact.level` and the resolved severity to
 takes precedence over a completed AI analysis. Without usable impact or
 severity, `priority.level` is `null` and `reason` explains why.
 
-The manual severity database column and PATCH endpoint belong to the Priority
-workstream. Until they are merged, `manual_severity` remains `null` in the
-details response.
+The Priority workstream supplies the nullable `issues.manual_severity` column
+and `PATCH /api/issues/{issue}/severity`. After a manager sets a manual value,
+the next details request uses it before AI severity. Clearing it with `null`
+restores a completed AI severity when one is available.
