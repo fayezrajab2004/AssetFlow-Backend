@@ -12,7 +12,7 @@ class SeverityResolver
         $validLevels = ['low', 'medium', 'high'];
 
         if ($manualSeverity !== null) {
-            if (!in_array($manualSeverity, $validLevels, true)) {
+            if (! in_array($manualSeverity, $validLevels, true)) {
                 throw new \InvalidArgumentException('Invalid manual severity.');
             }
 

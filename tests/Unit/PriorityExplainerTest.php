@@ -9,7 +9,7 @@ class PriorityExplainerTest extends TestCase
 {
     public function test_explains_priority_with_ai_severity_and_service(): void
     {
-        $explainer = new PriorityExplainer();
+        $explainer = new PriorityExplainer;
 
         $result = $explainer->explain(
             'high',
@@ -27,7 +27,7 @@ class PriorityExplainerTest extends TestCase
 
     public function test_explains_priority_with_manual_severity(): void
     {
-        $explainer = new PriorityExplainer();
+        $explainer = new PriorityExplainer;
 
         $result = $explainer->explain(
             'medium',
@@ -44,7 +44,7 @@ class PriorityExplainerTest extends TestCase
 
     public function test_explains_priority_without_service_name(): void
     {
-        $explainer = new PriorityExplainer();
+        $explainer = new PriorityExplainer;
 
         $result = $explainer->explain(
             'low',
@@ -61,7 +61,7 @@ class PriorityExplainerTest extends TestCase
 
     public function test_explains_unknown_impact(): void
     {
-        $explainer = new PriorityExplainer();
+        $explainer = new PriorityExplainer;
 
         $result = $explainer->explain(
             'unknown',
@@ -78,7 +78,7 @@ class PriorityExplainerTest extends TestCase
 
     public function test_explains_missing_severity(): void
     {
-        $explainer = new PriorityExplainer();
+        $explainer = new PriorityExplainer;
 
         $result = $explainer->explain(
             'high',
@@ -95,7 +95,7 @@ class PriorityExplainerTest extends TestCase
 
     public function test_explains_missing_priority(): void
     {
-        $explainer = new PriorityExplainer();
+        $explainer = new PriorityExplainer;
 
         $result = $explainer->explain(
             'high',

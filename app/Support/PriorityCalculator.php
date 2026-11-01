@@ -14,8 +14,8 @@ class PriorityCalculator
             return null;
         }
 
-        if (!in_array($impact, $validLevels, true) ||
-            !in_array($severity, $validLevels, true)) {
+        if (! in_array($impact, $validLevels, true) ||
+            ! in_array($severity, $validLevels, true)) {
             throw new InvalidArgumentException('Invalid impact or severity level.');
         }
 

@@ -10,7 +10,7 @@ class PriorityCalculatorTest extends TestCase
 {
     public function test_it_calculates_priority_for_all_valid_combinations(): void
     {
-        $calculator = new PriorityCalculator();
+        $calculator = new PriorityCalculator;
 
         $testCases = [
             ['low', 'low', 'low'],
@@ -33,7 +33,7 @@ class PriorityCalculatorTest extends TestCase
 
     public function test_it_returns_null_when_data_is_missing(): void
     {
-        $calculator = new PriorityCalculator();
+        $calculator = new PriorityCalculator;
 
         $this->assertNull($calculator->calculate('unknown', 'high'));
         $this->assertNull($calculator->calculate(null, 'high'));
@@ -42,7 +42,7 @@ class PriorityCalculatorTest extends TestCase
 
     public function test_it_rejects_invalid_levels(): void
     {
-        $calculator = new PriorityCalculator();
+        $calculator = new PriorityCalculator;
 
         $this->expectException(InvalidArgumentException::class);
 
@@ -51,7 +51,7 @@ class PriorityCalculatorTest extends TestCase
 
     public function test_it_rejects_invalid_severity(): void
     {
-        $calculator = new PriorityCalculator();
+        $calculator = new PriorityCalculator;
 
         $this->expectException(InvalidArgumentException::class);
 

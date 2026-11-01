@@ -10,7 +10,7 @@ class SeverityResolverTest extends TestCase
 {
     public function test_manual_severity_takes_priority_over_ai(): void
     {
-        $resolver = new SeverityResolver();
+        $resolver = new SeverityResolver;
 
         $result = $resolver->resolve('high', 'low', 'completed');
 
@@ -22,7 +22,7 @@ class SeverityResolverTest extends TestCase
 
     public function test_it_uses_ai_when_manual_severity_is_missing(): void
     {
-        $resolver = new SeverityResolver();
+        $resolver = new SeverityResolver;
 
         $result = $resolver->resolve(null, 'medium', 'completed');
 
@@ -34,7 +34,7 @@ class SeverityResolverTest extends TestCase
 
     public function test_it_ignores_failed_ai_analysis(): void
     {
-        $resolver = new SeverityResolver();
+        $resolver = new SeverityResolver;
 
         $result = $resolver->resolve(null, 'high', 'failed');
 
@@ -46,7 +46,7 @@ class SeverityResolverTest extends TestCase
 
     public function test_it_returns_null_when_no_severity_is_available(): void
     {
-        $resolver = new SeverityResolver();
+        $resolver = new SeverityResolver;
 
         $result = $resolver->resolve(null, null, null);
 
@@ -58,7 +58,7 @@ class SeverityResolverTest extends TestCase
 
     public function test_it_ignores_invalid_ai_severity(): void
     {
-        $resolver = new SeverityResolver();
+        $resolver = new SeverityResolver;
 
         $result = $resolver->resolve(null, 'extreme', 'completed');
 
@@ -70,7 +70,7 @@ class SeverityResolverTest extends TestCase
 
     public function test_it_rejects_invalid_manual_severity(): void
     {
-        $resolver = new SeverityResolver();
+        $resolver = new SeverityResolver;
 
         $this->expectException(InvalidArgumentException::class);
 
@@ -79,7 +79,7 @@ class SeverityResolverTest extends TestCase
 
     public function test_clearing_manual_severity_restores_ai(): void
     {
-        $resolver = new SeverityResolver();
+        $resolver = new SeverityResolver;
 
         $result = $resolver->resolve(null, 'high', 'completed');
 
