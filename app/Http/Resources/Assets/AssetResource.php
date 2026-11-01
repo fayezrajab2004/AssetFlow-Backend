@@ -19,7 +19,10 @@ class AssetResource extends JsonResource
             'description' => $this->description,
             'manufacturer' => $this->manufacturer,
             'model' => $this->model,
-            'serial_number' => $this->serial_number,
+            'serial_number' => $this->when(
+                $request->user()?->role === 'maintenance_manager',
+                $this->serial_number,
+            ),
             'site' => $this->whenLoaded(
                 'site',
                 fn ($site) => [
