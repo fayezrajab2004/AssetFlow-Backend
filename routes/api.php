@@ -2,8 +2,8 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\IssueAnalysisController;
-use App\Http\Controllers\Api\IssueSeverityController;
 use App\Http\Controllers\Api\IssueController;
+use App\Http\Controllers\Api\IssueSeverityController;
 use App\Http\Controllers\Api\ServiceController;
 use App\Http\Controllers\Api\SiteController;
 use App\Http\Controllers\Api\UserController;

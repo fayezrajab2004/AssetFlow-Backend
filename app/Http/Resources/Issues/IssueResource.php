@@ -7,6 +7,32 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 class IssueResource extends JsonResource
 {
+    /** @var array{level: string, affected_services: list<array{id: int, name: string, criticality: string}>}|null */
+    private ?array $impact = null;
+
+    /** @var array{level: ?string, severity_used: ?string, severity_source: ?string, manual_severity: ?string, reason: string}|null */
+    private ?array $priority = null;
+
+    /**
+     * @param  array{level: string, affected_services: list<array{id: int, name: string, criticality: string}>}  $impact
+     */
+    public function withImpact(array $impact): static
+    {
+        $this->impact = $impact;
+
+        return $this;
+    }
+
+    /**
+     * @param  array{level: ?string, severity_used: ?string, severity_source: ?string, manual_severity: ?string, reason: string}  $priority
+     */
+    public function withPriority(array $priority): static
+    {
+        $this->priority = $priority;
+
+        return $this;
+    }
+
     public function toArray(Request $request): array
     {
         return [
@@ -31,6 +57,8 @@ class IssueResource extends JsonResource
                     'name' => $this->reporter->name,
                 ],
             ),
+            'impact' => $this->when($this->impact !== null, fn () => $this->impact),
+            'priority' => $this->when($this->priority !== null, fn () => $this->priority),
             'created_at' => $this->created_at?->toISOString(),
             'updated_at' => $this->updated_at?->toISOString(),
         ];

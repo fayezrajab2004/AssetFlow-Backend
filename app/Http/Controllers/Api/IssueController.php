@@ -10,7 +10,12 @@ use App\Http\Requests\Issues\ListMyIssuesRequest;
 use App\Http\Requests\Issues\ViewIssueRequest;
 use App\Http\Resources\Issues\IssueResource;
 use App\Models\Issue;
+use App\Support\PriorityCalculator;
+use App\Support\PriorityExplainer;
+use App\Support\ServiceImpactCalculator;
+use App\Support\SeverityResolver;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Symfony\Component\HttpFoundation\Response;
@@ -41,15 +46,62 @@ class IssueController extends Controller
             ->setStatusCode(Response::HTTP_CREATED);
     }
 
-    public function show(ViewIssueRequest $request, int $issue): IssueResource
-    {
-        $query = $this->organizationIssues($request->user()->organization_id);
+    public function show(
+        ViewIssueRequest $request,
+        int $issue,
+        ServiceImpactCalculator $impactCalculator,
+        SeverityResolver $severityResolver,
+        PriorityCalculator $priorityCalculator,
+        PriorityExplainer $priorityExplainer,
+    ): IssueResource {
+        $organizationId = $request->user()->organization_id;
+        $query = $this->organizationIssues($organizationId)
+            ->with(['aiAnalysis' => fn ($analysis) => $analysis
+                ->select(['issue_id', 'severity', 'status'])])
+            ->whereHas('asset', fn (Builder $asset) => $asset
+                ->where('organization_id', $organizationId));
 
         if ($request->user()->role === 'reporter') {
             $query->where('reported_by', $request->user()->id);
         }
 
-        return new IssueResource($query->findOrFail($issue));
+        $issue = $query->findOrFail($issue);
+        $issue->asset->load([
+            'criticalServices' => fn (BelongsToMany $services) => $services
+                ->where('critical_services.organization_id', $organizationId)
+                ->select([
+                    'critical_services.id',
+                    'critical_services.name',
+                    'critical_services.criticality',
+                ])
+                ->orderBy('critical_services.id'),
+        ]);
+
+        $impact = $impactCalculator->calculate($issue->asset->criticalServices);
+        $severity = $severityResolver->resolve(
+            $issue->manual_severity,
+            $issue->aiAnalysis?->severity,
+            $issue->aiAnalysis?->status,
+        );
+        $priority = $priorityCalculator->calculate($impact['level'], $severity['severity']);
+        $reason = $priorityExplainer->explain(
+            $impact['level'],
+            $severity['severity'],
+            $severity['source'],
+            $priority,
+            $impact['decisive_service']['name'] ?? null,
+        );
+
+        return (new IssueResource($issue))->withImpact([
+            'level' => $impact['level'],
+            'affected_services' => $impact['affected_services'],
+        ])->withPriority([
+            'level' => $priority,
+            'severity_used' => $severity['severity'],
+            'severity_source' => $severity['source'],
+            'manual_severity' => $issue->manual_severity,
+            'reason' => $reason,
+        ]);
     }
 
     public function myIssues(ListMyIssuesRequest $request): AnonymousResourceCollection
