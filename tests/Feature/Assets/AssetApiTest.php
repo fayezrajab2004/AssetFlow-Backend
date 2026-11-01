@@ -26,7 +26,7 @@ class AssetApiTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_user_without_maintenance_manager_role_cannot_list_assets(): void
+    public function test_unsupported_role_cannot_list_assets(): void
     {
         $user = $this->createUser(role: 'organization_admin');
 
@@ -74,6 +74,150 @@ class AssetApiTest extends TestCase
             ->assertJsonMissing([
                 'code' => 'SECOND-001',
             ]);
+    }
+
+    public function test_reporter_can_list_only_assets_from_own_organization(): void
+    {
+        $ownOrganizationId = $this->createOrganization('Reporter Organization');
+        $foreignOrganizationId = $this->createOrganization('Foreign Organization');
+        $reporter = $this->createUser($ownOrganizationId, 'reporter');
+
+        $ownAssetId = $this->createAsset(
+            $ownOrganizationId,
+            $this->createSite($ownOrganizationId, 'Own Site'),
+            'REPORTER-001',
+        );
+        DB::table('assets')->where('id', $ownAssetId)
+            ->update(['serial_number' => 'PRIVATE-SERIAL']);
+        $foreignAssetId = $this->createAsset(
+            $foreignOrganizationId,
+            $this->createSite($foreignOrganizationId, 'Foreign Site'),
+            'FOREIGN-001',
+        );
+
+        $this->actingAs($reporter, 'web')
+            ->getJson('/api/assets')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $ownAssetId)
+            ->assertJsonMissingPath('data.0.serial_number')
+            ->assertJsonMissing(['id' => $foreignAssetId]);
+    }
+
+    public function test_reporter_can_view_own_asset_but_not_foreign_asset_or_service(): void
+    {
+        $ownOrganizationId = $this->createOrganization('Reporter Details Organization');
+        $foreignOrganizationId = $this->createOrganization('Foreign Details Organization');
+        $reporter = $this->createUser($ownOrganizationId, 'reporter');
+        $ownSiteId = $this->createSite($ownOrganizationId, 'Reporter Site');
+        $ownAssetId = $this->createAsset($ownOrganizationId, $ownSiteId, 'OWN-001');
+        DB::table('assets')->where('id', $ownAssetId)
+            ->update(['serial_number' => 'PRIVATE-SERIAL']);
+        $foreignAssetId = $this->createAsset(
+            $foreignOrganizationId,
+            $this->createSite($foreignOrganizationId, 'Foreign Site'),
+            'FOREIGN-002',
+        );
+
+        $ownServiceId = DB::table('critical_services')->insertGetId([
+            'organization_id' => $ownOrganizationId,
+            'name' => 'Own Service',
+            'criticality' => 'important',
+        ]);
+        $foreignServiceId = DB::table('critical_services')->insertGetId([
+            'organization_id' => $foreignOrganizationId,
+            'name' => 'Foreign Service',
+            'criticality' => 'critical',
+        ]);
+        DB::table('asset_service')->insert([
+            ['asset_id' => $ownAssetId, 'service_id' => $ownServiceId],
+            ['asset_id' => $ownAssetId, 'service_id' => $foreignServiceId],
+        ]);
+
+        $this->actingAs($reporter, 'web')
+            ->getJson("/api/assets/{$ownAssetId}")
+            ->assertOk()
+            ->assertJsonPath('data.id', $ownAssetId)
+            ->assertJsonPath('data.site.id', $ownSiteId)
+            ->assertJsonCount(1, 'data.critical_services')
+            ->assertJsonPath('data.critical_services.0.id', $ownServiceId)
+            ->assertJsonMissingPath('data.serial_number')
+            ->assertJsonMissing(['name' => 'Foreign Service']);
+
+        $this->getJson("/api/assets/{$foreignAssetId}")
+            ->assertNotFound();
+    }
+
+    public function test_reporter_cannot_read_asset_with_foreign_site_link(): void
+    {
+        $ownOrganizationId = $this->createOrganization('Own Site Scope Organization');
+        $foreignOrganizationId = $this->createOrganization('Foreign Site Scope Organization');
+        $reporter = $this->createUser($ownOrganizationId, 'reporter');
+        $foreignSiteId = $this->createSite($foreignOrganizationId, 'Foreign Site');
+        $assetId = $this->createAsset($ownOrganizationId, $foreignSiteId, 'MISLINKED-001');
+
+        $this->actingAs($reporter, 'web')
+            ->getJson('/api/assets')
+            ->assertOk()
+            ->assertJsonCount(0, 'data');
+
+        $this->getJson("/api/assets/{$assetId}")
+            ->assertNotFound();
+    }
+
+    public function test_reporter_cannot_create_or_update_assets(): void
+    {
+        $organizationId = $this->createOrganization('Reporter Write Organization');
+        $reporter = $this->createUser($organizationId, 'reporter');
+        $siteId = $this->createSite($organizationId, 'Reporter Write Site');
+        $assetId = $this->createAsset($organizationId, $siteId, 'EXISTING-001');
+
+        $this->actingAs($reporter, 'web')
+            ->postJson('/api/assets', [
+                'name' => 'Blocked Asset',
+                'code' => 'BLOCKED-001',
+                'type' => 'Machine',
+                'site_id' => $siteId,
+                'status' => 'operational',
+            ])
+            ->assertForbidden();
+
+        $this->patchJson("/api/assets/{$assetId}", [
+            'name' => 'Blocked Update',
+        ])->assertForbidden();
+
+        $this->assertDatabaseMissing('assets', ['code' => 'BLOCKED-001']);
+        $this->assertDatabaseHas('assets', ['id' => $assetId, 'name' => 'Test Asset']);
+    }
+
+    public function test_technician_remains_forbidden_and_inactive_reporter_is_forbidden(): void
+    {
+        $organizationId = $this->createOrganization('Read Role Organization');
+        $siteId = $this->createSite($organizationId, 'Read Role Site');
+        $assetId = $this->createAsset($organizationId, $siteId, 'ROLE-001');
+        $technician = $this->createUser($organizationId, 'technician');
+        $inactiveReporter = $this->createUser($organizationId, 'reporter', 'inactive');
+
+        $this->actingAs($technician, 'web');
+        $this->getJson('/api/assets')->assertForbidden();
+        $this->getJson("/api/assets/{$assetId}")->assertForbidden();
+
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($inactiveReporter, 'web');
+        $this->getJson('/api/assets')->assertForbidden();
+        $this->getJson("/api/assets/{$assetId}")->assertForbidden();
+    }
+
+    public function test_guest_cannot_view_asset_details(): void
+    {
+        $organizationId = $this->createOrganization('Guest Details Organization');
+        $assetId = $this->createAsset(
+            $organizationId,
+            $this->createSite($organizationId, 'Guest Site'),
+            'GUEST-001',
+        );
+
+        $this->getJson("/api/assets/{$assetId}")->assertUnauthorized();
     }
 
     public function test_maintenance_manager_can_create_asset_for_own_organization(): void
@@ -476,6 +620,8 @@ class AssetApiTest extends TestCase
             $siteId,
             'DETAILS-001',
         );
+        DB::table('assets')->where('id', $assetId)
+            ->update(['serial_number' => 'MANAGER-SERIAL']);
 
         $serviceId = DB::table('critical_services')->insertGetId([
             'organization_id' => $organizationId,
@@ -495,6 +641,7 @@ class AssetApiTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.id', $assetId)
             ->assertJsonPath('data.code', 'DETAILS-001')
+            ->assertJsonPath('data.serial_number', 'MANAGER-SERIAL')
             ->assertJsonPath('data.site.id', $siteId)
             ->assertJsonPath('data.site.name', 'Details Site')
             ->assertJsonPath(

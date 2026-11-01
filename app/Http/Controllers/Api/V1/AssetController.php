@@ -7,6 +7,8 @@ use App\Http\Requests\Assets\StoreAssetRequest;
 use App\Http\Requests\Assets\UpdateAssetRequest;
 use App\Http\Resources\Assets\AssetResource;
 use App\Models\Asset;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -16,10 +18,9 @@ class AssetController extends Controller
 {
     public function index(Request $request): AnonymousResourceCollection
     {
-        $this->ensureMaintenanceManager($request);
+        $this->ensureAssetReader($request);
 
-        $assets = Asset::query()
-            ->where('organization_id', $this->organizationId($request))
+        $assets = $this->organizationAssets($request)
             ->orderBy('id')
             ->get();
 
@@ -39,10 +40,14 @@ class AssetController extends Controller
 
     public function show(Request $request, int $asset): AssetResource
     {
-        $this->ensureMaintenanceManager($request);
+        $this->ensureAssetReader($request);
 
-        $asset = $this->findAsset($request, $asset);
-        $asset->load(['site', 'criticalServices']);
+        $asset = $this->organizationAssets($request)->findOrFail($asset);
+        $asset->load([
+            'site',
+            'criticalServices' => fn (BelongsToMany $services) => $services
+                ->where('critical_services.organization_id', $this->organizationId($request)),
+        ]);
 
         return new AssetResource($asset);
     }
@@ -65,10 +70,20 @@ class AssetController extends Controller
             ->findOrFail($assetId);
     }
 
-    private function ensureMaintenanceManager(Request $request): void
+    private function organizationAssets(Request $request): Builder
+    {
+        $organizationId = $this->organizationId($request);
+
+        return Asset::query()
+            ->where('organization_id', $organizationId)
+            ->whereHas('site', fn (Builder $site) => $site
+                ->where('organization_id', $organizationId));
+    }
+
+    private function ensureAssetReader(Request $request): void
     {
         abort_unless(
-            $request->user()?->role === 'maintenance_manager',
+            in_array($request->user()?->role, ['maintenance_manager', 'reporter'], true),
             Response::HTTP_FORBIDDEN,
         );
     }

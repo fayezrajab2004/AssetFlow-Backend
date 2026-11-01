@@ -3607,7 +3607,7 @@
       "item": [
         {
           "name": "GET /api/assets",
-          "description": "## GET /api/assets\nList the manager's organization's assets, oldest ID first.\n**Authentication and roles:** maintenance_manager. Protected `/api` routes require `auth:sanctum` and an active account; auth routes use web sessions as stated above.\n**Parameters and body:** No body or URL parameters.\n**Success:** 200 {data:[Asset]}; list items omit unloaded site/critical_services relationships. No pagination. **Relevant errors:** 401, 403.\n**Tenant behavior:** Foreign assets excluded.\n**Prerequisites:** Login as a suitable active account; set path variables using successful create requests.\n**Frontend notes:** Send Accept: application/json; use credentials/cookies and CSRF for unsafe requests. Entity responses use the data wrapper; auth responses are exceptions.\n**Example request body:**\nNo JSON body.\n**Example response:** See the saved illustrative response on the Success scenario. IDs, timestamps, and optional fields vary by database state.",
+          "description": "## GET /api/assets\nList assets in the authenticated user's organization, oldest ID first.\n**Authentication and roles:** active maintenance_manager or reporter. Technician access remains forbidden. Protected `/api` routes require `auth:sanctum` and an active account; auth routes use web sessions as stated above.\n**Parameters and body:** No body or URL parameters.\n**Success:** 200 {data:[Asset]}; list items omit unloaded site/critical_services relationships. Reporter responses also omit serial_number. No pagination. **Relevant errors:** 401, 403.\n**Tenant behavior:** Foreign assets excluded.\n**Prerequisites:** Login as a suitable active account; set path variables using successful create requests.\n**Frontend notes:** Send Accept: application/json; use credentials/cookies and CSRF for unsafe requests. Entity responses use the data wrapper; auth responses are exceptions.\n**Example request body:**\nNo JSON body.\n**Example response:** See the saved illustrative response on the Success scenario. IDs, timestamps, and optional fields vary by database state.",
           "item": [
             {
               "name": "Success — List Assets",
@@ -3660,6 +3660,35 @@
                   ],
                   "body": "{\n  \"data\": []\n}",
                   "_postman_previewlanguage": "json"
+                }
+              ]
+            },
+            {
+              "name": "Success — Reporter Read",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/api/assets",
+                "description": "Purpose: Let an active reporter discover assets in their own organization for Issue creation.\nPrerequisites: Sign in as a reporter. An active manager in the same organization can create assets first.\nExpected: HTTP 200 with data array; foreign organization assets are excluded. The reporter response omits serial_number. The reporter cannot create or modify assets."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                      "if (pm.response.code === 200) {",
+                      "  pm.expect(pm.response.json().data).to.be.an('array');",
+                      "  pm.response.json().data.forEach(function (asset) { pm.expect(asset).to.not.have.property('serial_number'); });",
+                      "}"
+                    ]
+                  }
                 }
               ]
             },
@@ -4324,7 +4353,7 @@
         },
         {
           "name": "GET /api/assets/{{asset_id}}",
-          "description": "## GET /api/assets/{{asset_id}}\nShow one asset with its site and linked critical services.\n**Authentication and roles:** maintenance_manager. Protected `/api` routes require `auth:sanctum` and an active account; auth routes use web sessions as stated above.\n**Parameters and body:** Path: asset_id integer; no body.\n**Success:** 200 {data:Asset} including site:{id,name} and critical_services:[{id,name,criticality}]. **Relevant errors:** 403, 404, 401.\n**Tenant behavior:** Foreign or missing asset returns 404.\n**Prerequisites:** Login as a suitable active account; set path variables using successful create requests.\n**Frontend notes:** Send Accept: application/json; use credentials/cookies and CSRF for unsafe requests. Entity responses use the data wrapper; auth responses are exceptions.\n**Example request body:**\nNo JSON body.\n**Example response:** See the saved illustrative response on the Success scenario. IDs, timestamps, and optional fields vary by database state.",
+          "description": "## GET /api/assets/{{asset_id}}\nShow one asset with its site and linked critical services.\n**Authentication and roles:** active maintenance_manager or reporter. Technician access remains forbidden. Protected `/api` routes require `auth:sanctum` and an active account; auth routes use web sessions as stated above.\n**Parameters and body:** Path: asset_id integer; no body.\n**Success:** 200 {data:Asset} including site:{id,name} and critical_services:[{id,name,criticality}]. A reporter response omits serial_number; a manager response retains it. **Relevant errors:** 403, 404, 401.\n**Tenant behavior:** Foreign or missing asset returns 404 for either permitted role. Linked services are limited to the caller organization.\n**Prerequisites:** Login as a suitable active account; set path variables using successful create requests.\n**Frontend notes:** Send Accept: application/json; use credentials/cookies and CSRF for unsafe requests. Entity responses use the data wrapper; auth responses are exceptions.\n**Example request body:**\nNo JSON body.\n**Example response:** See the saved illustrative response on the Success scenario. IDs, timestamps, and optional fields vary by database state.",
           "item": [
             {
               "name": "Success — Show Asset And Linked Service",
@@ -4408,6 +4437,51 @@
                   ],
                   "body": "{\n  \"data\": {\n    \"id\": 1,\n    \"name\": \"Sprint 1 Backup Generator\",\n    \"code\": \"AF-example\",\n    \"type\": \"Generator\",\n    \"site_id\": 1,\n    \"status\": \"operational\",\n    \"description\": \"Local test asset\",\n    \"manufacturer\": null,\n    \"model\": null,\n    \"serial_number\": null,\n    \"site\": {\n      \"id\": 1,\n      \"name\": \"Sprint 1 Main Site\"\n    },\n    \"critical_services\": [\n      {\n        \"id\": 1,\n        \"name\": \"Sprint 1 Emergency Power\",\n        \"criticality\": \"critical\"\n      }\n    ]\n  }\n}",
                   "_postman_previewlanguage": "json"
+                }
+              ]
+            },
+            {
+              "name": "Success — Reporter Read",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/api/assets/{{asset_id}}",
+                "description": "Purpose: Let an active reporter view an asset in their own organization before creating an Issue.\nPrerequisites: Set asset_id to an asset created by a manager in the same organization, then sign in as a reporter. A linked service is optional.\nExpected: HTTP 200 with Asset details except serial_number; missing or foreign organization assets return 404. The reporter cannot modify the asset or its service links."
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const assetId = String(pm.collectionVariables.get('asset_id') || '');",
+                      "if (!/^[1-9]\\d*$/.test(assetId)) {",
+                      "  console.error('Set asset_id to a positive numeric ID before showing an asset.');",
+                      "  pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                      "if (pm.response.code === 200) {",
+                      "  const data = pm.response.json().data;",
+                      "  pm.expect(data.id).to.be.a('number');",
+                      "  pm.expect(data).to.not.have.property('serial_number');",
+                      "  pm.expect(data.site).to.be.an('object');",
+                      "  pm.expect(data.critical_services).to.be.an('array');",
+                      "}"
+                    ]
+                  }
                 }
               ]
             },

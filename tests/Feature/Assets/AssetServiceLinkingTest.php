@@ -346,6 +346,34 @@ class AssetServiceLinkingTest extends TestCase
         )->assertForbidden();
     }
 
+    public function test_reporter_cannot_link_or_unlink_services(): void
+    {
+        $organizationId = $this->createOrganization('Reporter Linking Organization');
+        $reporter = $this->createUser($organizationId, role: 'reporter');
+        $siteId = $this->createSite($organizationId, 'Reporter Site');
+        $assetId = $this->createAsset($organizationId, $siteId, 'REPORTER-LINK-001');
+        $serviceId = $this->createService($organizationId, 'Reporter Service');
+
+        $this->actingAs($reporter, 'web')
+            ->postJson("/api/assets/{$assetId}/services", [
+                'service_id' => $serviceId,
+            ])
+            ->assertForbidden();
+
+        DB::table('asset_service')->insert([
+            'asset_id' => $assetId,
+            'service_id' => $serviceId,
+        ]);
+
+        $this->deleteJson("/api/assets/{$assetId}/services/{$serviceId}")
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('asset_service', [
+            'asset_id' => $assetId,
+            'service_id' => $serviceId,
+        ]);
+    }
+
     public function test_service_id_is_required_when_linking(): void
     {
         $organizationId = $this->createOrganization(
