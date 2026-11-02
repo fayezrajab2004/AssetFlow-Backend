@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
@@ -18,20 +19,42 @@ class DatabaseSeeder extends Seeder
             throw new LogicException('Demo data can only be seeded in local or testing environments.');
         }
 
-        $organizationId = DB::table('organizations')->insertGetId([
-            'name' => 'Demo Organization',
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        DB::transaction(function (): void {
+            $organization = Organization::query()->where('name', 'Demo Organization')->first();
 
-        User::factory()->create([
-            'organization_id' => $organizationId,
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-            'role' => 'maintenance_manager',
-            'status' => 'active',
-        ]);
+            if ($organization === null) {
+                $organization = new Organization;
+                $organization->name = 'Demo Organization';
+                $organization->save();
+            }
 
-        $this->call(IssueSeeder::class);
+            $this->ensureDemoUser($organization, 'Test User', 'test@example.com', 'maintenance_manager');
+            $this->ensureDemoUser($organization, 'Demo Technician', 'technician@example.com', 'technician');
+
+            $this->call(IssueSeeder::class);
+        });
+    }
+
+    private function ensureDemoUser(Organization $organization, string $name, string $email, string $role): void
+    {
+        $user = User::query()->where('email', $email)->first();
+
+        if ($user === null) {
+            User::factory()->create([
+                'organization_id' => $organization->id,
+                'name' => $name,
+                'email' => $email,
+                'role' => $role,
+                'status' => 'active',
+            ]);
+
+            return;
+        }
+
+        if ((int) $user->organization_id !== (int) $organization->id
+            || $user->role !== $role
+            || $user->status !== 'active') {
+            throw new LogicException("The demo email {$email} is already used by another account.");
+        }
     }
 }

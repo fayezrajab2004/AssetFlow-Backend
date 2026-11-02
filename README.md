@@ -1,59 +1,57 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# AssetFlow Backend
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Laravel 12 REST API for the AssetFlow graduation project. This guide sets up a fresh local backend for React integration with Sprint 1–3 demo data.
 
-## About Laravel
+## Requirements
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- PHP 8.2 or newer, Composer, and the PHP `pdo_sqlite` extension for the SQLite setup below. MySQL is also supported if configured separately.
+- A fresh, local development database. Keep existing databases and their `.env` files separate.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Fresh local setup
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+```powershell
+git clone <repository-url>
+cd Backend
+composer install
+Copy-Item .env.example .env
+New-Item database/database.sqlite -ItemType File
+php artisan key:generate
+php artisan migrate --seed
+php artisan serve --host=localhost --port=8000
+```
 
-## Learning Laravel
+Replace `<repository-url>` with the team's repository URL. If your cloned directory has another name, enter that directory instead of `Backend`. Run `New-Item` only when `database/database.sqlite` does not already exist. `.env.example` uses `DB_CONNECTION=sqlite`; check that `.env` points to this fresh file before running migrations or seeders. `php artisan key:generate` fills `APP_KEY` in the local `.env`. No Gemini key is needed for demo data. For an existing local database, use `php artisan migrate` and `php artisan db:seed` only after checking its connection and data; do not reset it.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+The API base URL is `http://localhost:8000`. Protected entity routes start with `/api`; login and logout are `/login` and `/logout`.
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Demo accounts — LOCAL DEVELOPMENT ONLY
 
-## Laravel Sponsors
+| Email | Role | Initial password |
+| --- | --- | --- |
+| `test@example.com` | `maintenance_manager` | `password` |
+| `reporter@example.com` | `reporter` | `password` |
+| `technician@example.com` | `technician` | `password` |
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+The seeders run only in `local` or `testing`. They create one demo organization, one site, two assets, two services, three asset–service links, and two sample issues. Running them again reuses demo records and does not reset existing passwords or issue severity. A conflicting existing demo email, asset code, or service criticality stops seeding instead of overwriting data. These accounts are for local use only; do not deploy them to a shared or production environment.
 
-### Premium Partners
+The generator issue has manual severity `high`. Its `critical` service makes impact `high` and priority `high`. The pump issue has manual severity `medium`. Its `normal` service makes impact `low` and priority `low`. View these values with `GET /api/issues/{issue}` after login as the manager or the issue reporter. No external AI request is made by the seeders.
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+## React and Sanctum
 
-## Contributing
+The intended React origin is `http://localhost:5173`. Use `localhost` for both apps. The supplied CORS and Sanctum settings allow credentialed requests from that origin to `http://localhost:8000`.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+1. Request `GET /sanctum/csrf-cookie` with `credentials: 'include'`.
+2. Send `POST /login` with JSON `email` and `password`, session cookies, and the decoded `XSRF-TOKEN` cookie in `X-XSRF-TOKEN`.
+3. Use `credentials: 'include'` for `GET /api/me` and other API requests. For POST, PATCH, and DELETE, send the CSRF header as well.
+4. Send `POST /logout` with the same cookies and CSRF header.
 
-## Code of Conduct
+Send `Accept: application/json` and `Content-Type: application/json` for JSON bodies. This API uses Sanctum session cookies, not JWT or Bearer tokens. Browsers handle cookies when credentials are included; plain `fetch` does not add `X-XSRF-TOKEN` automatically. The Postman Collection is [docs/AssetFlow_Sprint1.postman_collection.json](docs/AssetFlow_Sprint1.postman_collection.json); see [docs/POSTMAN_SETUP.md](docs/POSTMAN_SETUP.md) for setup and scenarios.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Common responses
 
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+| Status | Check |
+| --- | --- |
+| `401` | Missing or expired session: obtain the CSRF cookie and log in again. |
+| `403` | The account is inactive or its role cannot perform the action. |
+| `419` | Missing or stale CSRF cookie/header, or mixed `localhost` and `127.0.0.1`. |
+| `422` | Invalid request fields or login credentials; inspect the JSON `errors` object. |
