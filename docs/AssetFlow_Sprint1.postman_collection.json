@@ -944,7 +944,7 @@
                   }
                 ],
                 "url": "{{base_url}}/api/users",
-                "description": "**Purpose:** Forbidden — Technician for GET /api/users.\n**Expected:** HTTP 403.\n**Preconditions:** Manual setup: sign out and sign in with an active technician account in the same organization. DatabaseSeeder creates no technician; a manager can create one via POST /api/users."
+                "description": "**Purpose:** Forbidden — Technician for GET /api/users.\n**Expected:** HTTP 403.\n**Preconditions:** Manual setup: sign out and sign in with an active technician account in the same organization. DatabaseSeeder creates a demo technician (technician@example.com); a manager can also create one via POST /api/users."
               },
               "event": [
                 {
@@ -969,7 +969,7 @@
                       }
                     ],
                     "url": "{{base_url}}/api/users",
-                    "description": "**Purpose:** Forbidden — Technician for GET /api/users.\n**Expected:** HTTP 403.\n**Preconditions:** Manual setup: sign out and sign in with an active technician account in the same organization. DatabaseSeeder creates no technician; a manager can create one via POST /api/users."
+                    "description": "**Purpose:** Forbidden — Technician for GET /api/users.\n**Expected:** HTTP 403.\n**Preconditions:** Manual setup: sign out and sign in with an active technician account in the same organization. DatabaseSeeder creates a demo technician (technician@example.com); a manager can also create one via POST /api/users."
                   },
                   "status": "Forbidden",
                   "code": 403,
@@ -1379,7 +1379,7 @@
                   }
                 ],
                 "url": "{{base_url}}/api/users",
-                "description": "**Purpose:** Forbidden — Technician for POST /api/users.\n**Expected:** HTTP 403.\n**Preconditions:** Manual setup: sign out and sign in with an active technician account in the same organization. DatabaseSeeder creates no technician; a manager can create one via POST /api/users.",
+                "description": "**Purpose:** Forbidden — Technician for POST /api/users.\n**Expected:** HTTP 403.\n**Preconditions:** Manual setup: sign out and sign in with an active technician account in the same organization. DatabaseSeeder creates a demo technician (technician@example.com); a manager can also create one via POST /api/users.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"name\": \"Sprint 1 Technician\",\n  \"email\": \"sprint1.{{$guid}}@example.test\",\n  \"role\": \"technician\",\n  \"password\": \"local-only-password\"\n}",
@@ -1636,7 +1636,7 @@
                   }
                 ],
                 "url": "{{base_url}}/api/users/{{user_id}}",
-                "description": "**Purpose:** Forbidden — Technician for GET /api/users/{{user_id}}.\n**Expected:** HTTP 403.\n**Preconditions:** Manual setup: sign out and sign in with an active technician account in the same organization. DatabaseSeeder creates no technician; a manager can create one via POST /api/users."
+                "description": "**Purpose:** Forbidden — Technician for GET /api/users/{{user_id}}.\n**Expected:** HTTP 403.\n**Preconditions:** Manual setup: sign out and sign in with an active technician account in the same organization. DatabaseSeeder creates a demo technician (technician@example.com); a manager can also create one via POST /api/users."
               },
               "event": [
                 {
@@ -2647,7 +2647,7 @@
                   }
                 ],
                 "url": "{{base_url}}/api/sites",
-                "description": "**Purpose:** Success — Technician Read for GET /api/sites.\n**Expected:** HTTP 200.\n**Preconditions:** Manual setup: sign out and sign in with an active technician account in the same organization. DatabaseSeeder creates no technician; a manager can create one via POST /api/users."
+                "description": "**Purpose:** Success — Technician Read for GET /api/sites.\n**Expected:** HTTP 200.\n**Preconditions:** Manual setup: sign out and sign in with an active technician account in the same organization. DatabaseSeeder creates a demo technician (technician@example.com); a manager can also create one via POST /api/users."
               },
               "event": [
                 {
@@ -2983,7 +2983,7 @@
                   }
                 ],
                 "url": "{{base_url}}/api/sites",
-                "description": "**Purpose:** Forbidden — Technician for POST /api/sites.\n**Expected:** HTTP 403.\n**Preconditions:** Manual setup: sign out and sign in with an active technician account in the same organization. DatabaseSeeder creates no technician; a manager can create one via POST /api/users.",
+                "description": "**Purpose:** Forbidden — Technician for POST /api/sites.\n**Expected:** HTTP 403.\n**Preconditions:** Manual setup: sign out and sign in with an active technician account in the same organization. DatabaseSeeder creates a demo technician (technician@example.com); a manager can also create one via POST /api/users.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"name\": \"Sprint 1 Main Site\",\n  \"location\": \"Building A\",\n  \"description\": \"Postman handoff sample\"\n}",
@@ -3133,7 +3133,7 @@
                   }
                 ],
                 "url": "{{base_url}}/api/sites/{{site_id}}",
-                "description": "**Purpose:** Success — Technician Read for GET /api/sites/{{site_id}}.\n**Expected:** HTTP 200.\n**Preconditions:** Manual setup: sign out and sign in with an active technician account in the same organization. DatabaseSeeder creates no technician; a manager can create one via POST /api/users."
+                "description": "**Purpose:** Success — Technician Read for GET /api/sites/{{site_id}}.\n**Expected:** HTTP 200.\n**Preconditions:** Manual setup: sign out and sign in with an active technician account in the same organization. DatabaseSeeder creates a demo technician (technician@example.com); a manager can also create one via POST /api/users."
               },
               "event": [
                 {
@@ -3489,7 +3489,7 @@
                   }
                 ],
                 "url": "{{base_url}}/api/sites/{{site_id}}",
-                "description": "**Purpose:** Forbidden — Technician for PATCH /api/sites/{{site_id}}.\n**Expected:** HTTP 403.\n**Preconditions:** Manual setup: sign out and sign in with an active technician account in the same organization. DatabaseSeeder creates no technician; a manager can create one via POST /api/users.",
+                "description": "**Purpose:** Forbidden — Technician for PATCH /api/sites/{{site_id}}.\n**Expected:** HTTP 403.\n**Preconditions:** Manual setup: sign out and sign in with an active technician account in the same organization. DatabaseSeeder creates a demo technician (technician@example.com); a manager can also create one via POST /api/users.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"location\": \"Blocked\"\n}",
@@ -3703,7 +3703,7 @@
                   }
                 ],
                 "url": "{{base_url}}/api/assets",
-                "description": "**Purpose:** Forbidden — Technician for GET /api/assets.\n**Expected:** HTTP 403.\n**Preconditions:** Manual setup: sign out and sign in with an active technician account in the same organization. DatabaseSeeder creates no technician; a manager can create one via POST /api/users."
+                "description": "**Purpose:** Forbidden — Technician for GET /api/assets.\n**Expected:** HTTP 403.\n**Preconditions:** Manual setup: sign out and sign in with an active technician account in the same organization. DatabaseSeeder creates a demo technician (technician@example.com); a manager can also create one via POST /api/users."
               },
               "event": [
                 {
@@ -3728,7 +3728,7 @@
                       }
                     ],
                     "url": "{{base_url}}/api/assets",
-                    "description": "**Purpose:** Forbidden — Technician for GET /api/assets.\n**Expected:** HTTP 403.\n**Preconditions:** Manual setup: sign out and sign in with an active technician account in the same organization. DatabaseSeeder creates no technician; a manager can create one via POST /api/users."
+                    "description": "**Purpose:** Forbidden — Technician for GET /api/assets.\n**Expected:** HTTP 403.\n**Preconditions:** Manual setup: sign out and sign in with an active technician account in the same organization. DatabaseSeeder creates a demo technician (technician@example.com); a manager can also create one via POST /api/users."
                   },
                   "status": "Forbidden",
                   "code": 403,
@@ -4254,7 +4254,7 @@
                   }
                 ],
                 "url": "{{base_url}}/api/assets",
-                "description": "**Purpose:** Forbidden — Technician for POST /api/assets.\n**Expected:** HTTP 403.\n**Preconditions:** Manual setup: sign out and sign in with an active technician account in the same organization. DatabaseSeeder creates no technician; a manager can create one via POST /api/users.",
+                "description": "**Purpose:** Forbidden — Technician for POST /api/assets.\n**Expected:** HTTP 403.\n**Preconditions:** Manual setup: sign out and sign in with an active technician account in the same organization. DatabaseSeeder creates a demo technician (technician@example.com); a manager can also create one via POST /api/users.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"name\": \"Sprint 1 Backup Generator\",\n  \"code\": \"AF-{{$guid}}\",\n  \"type\": \"Generator\",\n  \"site_id\": \"{{site_id}}\",\n  \"status\": \"operational\",\n  \"description\": \"Local test asset\"\n}",
@@ -4602,7 +4602,7 @@
                   }
                 ],
                 "url": "{{base_url}}/api/assets/{{asset_id}}",
-                "description": "**Purpose:** Forbidden — Technician for GET /api/assets/{{asset_id}}.\n**Expected:** HTTP 403.\n**Preconditions:** Manual setup: sign out and sign in with an active technician account in the same organization. DatabaseSeeder creates no technician; a manager can create one via POST /api/users."
+                "description": "**Purpose:** Forbidden — Technician for GET /api/assets/{{asset_id}}.\n**Expected:** HTTP 403.\n**Preconditions:** Manual setup: sign out and sign in with an active technician account in the same organization. DatabaseSeeder creates a demo technician (technician@example.com); a manager can also create one via POST /api/users."
               },
               "event": [
                 {
@@ -5054,7 +5054,7 @@
                   }
                 ],
                 "url": "{{base_url}}/api/assets/{{asset_id}}",
-                "description": "**Purpose:** Forbidden — Technician for PATCH /api/assets/{{asset_id}}.\n**Expected:** HTTP 403.\n**Preconditions:** Manual setup: sign out and sign in with an active technician account in the same organization. DatabaseSeeder creates no technician; a manager can create one via POST /api/users.",
+                "description": "**Purpose:** Forbidden — Technician for PATCH /api/assets/{{asset_id}}.\n**Expected:** HTTP 403.\n**Preconditions:** Manual setup: sign out and sign in with an active technician account in the same organization. DatabaseSeeder creates a demo technician (technician@example.com); a manager can also create one via POST /api/users.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"name\": \"Blocked\"\n}",
@@ -5508,7 +5508,7 @@
                   }
                 ],
                 "url": "{{base_url}}/api/services",
-                "description": "**Purpose:** Forbidden — Technician for POST /api/services.\n**Expected:** HTTP 403.\n**Preconditions:** Manual setup: sign out and sign in with an active technician account in the same organization. DatabaseSeeder creates no technician; a manager can create one via POST /api/users.",
+                "description": "**Purpose:** Forbidden — Technician for POST /api/services.\n**Expected:** HTTP 403.\n**Preconditions:** Manual setup: sign out and sign in with an active technician account in the same organization. DatabaseSeeder creates a demo technician (technician@example.com); a manager can also create one via POST /api/users.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"name\": \"Sprint 1 Emergency Power\",\n  \"criticality\": \"critical\",\n  \"description\": \"Power supply during outage\"\n}",
@@ -5658,7 +5658,7 @@
                   }
                 ],
                 "url": "{{base_url}}/api/services/{{service_id}}",
-                "description": "**Purpose:** Success — Technician Read for GET /api/services/{{service_id}}.\n**Expected:** HTTP 200.\n**Preconditions:** Manual setup: sign out and sign in with an active technician account in the same organization. DatabaseSeeder creates no technician; a manager can create one via POST /api/users."
+                "description": "**Purpose:** Success — Technician Read for GET /api/services/{{service_id}}.\n**Expected:** HTTP 200.\n**Preconditions:** Manual setup: sign out and sign in with an active technician account in the same organization. DatabaseSeeder creates a demo technician (technician@example.com); a manager can also create one via POST /api/users."
               },
               "event": [
                 {
@@ -6198,7 +6198,7 @@
                   }
                 ],
                 "url": "{{base_url}}/api/services/{{service_id}}",
-                "description": "**Purpose:** Forbidden — Technician for PATCH /api/services/{{service_id}}.\n**Expected:** HTTP 403.\n**Preconditions:** Manual setup: sign out and sign in with an active technician account in the same organization. DatabaseSeeder creates no technician; a manager can create one via POST /api/users.",
+                "description": "**Purpose:** Forbidden — Technician for PATCH /api/services/{{service_id}}.\n**Expected:** HTTP 403.\n**Preconditions:** Manual setup: sign out and sign in with an active technician account in the same organization. DatabaseSeeder creates a demo technician (technician@example.com); a manager can also create one via POST /api/users.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"name\": \"Blocked\"\n}",
@@ -6759,7 +6759,7 @@
                   }
                 ],
                 "url": "{{base_url}}/api/assets/{{asset_id}}/services",
-                "description": "**Purpose:** Forbidden — Technician for POST /api/assets/{{asset_id}}/services.\n**Expected:** HTTP 403.\n**Preconditions:** Manual setup: sign out and sign in with an active technician account in the same organization. DatabaseSeeder creates no technician; a manager can create one via POST /api/users.",
+                "description": "**Purpose:** Forbidden — Technician for POST /api/assets/{{asset_id}}/services.\n**Expected:** HTTP 403.\n**Preconditions:** Manual setup: sign out and sign in with an active technician account in the same organization. DatabaseSeeder creates a demo technician (technician@example.com); a manager can also create one via POST /api/users.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"service_id\": \"{{service_id}}\"\n}",
@@ -7086,7 +7086,7 @@
                   }
                 ],
                 "url": "{{base_url}}/api/assets/{{asset_id}}/services/{{service_id}}",
-                "description": "**Purpose:** Forbidden — Technician for DELETE /api/assets/{{asset_id}}/services/{{service_id}}.\n**Expected:** HTTP 403.\n**Preconditions:** Manual setup: sign out and sign in with an active technician account in the same organization. DatabaseSeeder creates no technician; a manager can create one via POST /api/users."
+                "description": "**Purpose:** Forbidden — Technician for DELETE /api/assets/{{asset_id}}/services/{{service_id}}.\n**Expected:** HTTP 403.\n**Preconditions:** Manual setup: sign out and sign in with an active technician account in the same organization. DatabaseSeeder creates a demo technician (technician@example.com); a manager can also create one via POST /api/users."
               },
               "event": [
                 {
