@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\IssueController;
 use App\Http\Controllers\Api\IssueSeverityController;
 use App\Http\Controllers\Api\ServiceController;
 use App\Http\Controllers\Api\SiteController;
+use App\Http\Controllers\Api\TechnicianWorkOrderController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\V1\AssetController;
 use App\Http\Controllers\Api\V1\AssetServiceController;
@@ -32,6 +33,18 @@ Route::middleware(['auth:sanctum', 'active'])
         Route::patch('issues/{issue}/severity', [IssueSeverityController::class, 'update'])
             ->whereNumber('issue')
             ->name('issues.severity.update');
+
+        Route::get('my-work-orders', [TechnicianWorkOrderController::class, 'index'])
+            ->name('work-orders.mine');
+        Route::get('work-orders/{workOrder}', [TechnicianWorkOrderController::class, 'show'])
+            ->whereNumber('workOrder')
+            ->name('work-orders.show');
+        Route::patch('work-orders/{workOrder}/notes', [TechnicianWorkOrderController::class, 'updateNotes'])
+            ->whereNumber('workOrder')
+            ->name('work-orders.notes.update');
+        Route::patch('work-orders/{workOrder}/status', [TechnicianWorkOrderController::class, 'updateStatus'])
+            ->whereNumber('workOrder')
+            ->name('work-orders.status.update');
 
         Route::get('sites', [SiteController::class, 'index']);
         Route::post('sites', [SiteController::class, 'store']);
