@@ -45,4 +45,8 @@ class Issue extends Model
             'status' => IssueStatus::class,
         ];
     }
+    public function workOrder(): HasOne
+    {
+        return $this->hasOne(WorkOrder::class);
+    }
 }
