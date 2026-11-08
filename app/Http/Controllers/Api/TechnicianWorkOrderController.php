@@ -20,7 +20,6 @@ class TechnicianWorkOrderController extends Controller
     public function index(ListTechnicianWorkOrdersRequest $request): AnonymousResourceCollection
     {
         $orders = $this->assignedOrders($request->user())
-            ->with(['issue.asset', 'technician'])
             ->orderByDesc('id')
             ->cursorPaginate($request->integer('per_page', 20))
             ->withQueryString();
@@ -31,7 +30,6 @@ class TechnicianWorkOrderController extends Controller
     public function show(ViewTechnicianWorkOrderRequest $request, int $workOrder): WorkOrderResource
     {
         $order = $this->assignedOrders($request->user())
-            ->with(['issue.asset', 'technician'])
             ->findOrFail($workOrder);
 
         return new WorkOrderResource($order);
@@ -64,7 +62,7 @@ class TechnicianWorkOrderController extends Controller
             return $order;
         });
 
-        return new WorkOrderResource($order->load(['issue.asset', 'technician']));
+        return new WorkOrderResource($order);
     }
 
     public function updateStatus(UpdateWorkOrderStatusRequest $request, int $workOrder): WorkOrderResource
@@ -103,7 +101,7 @@ class TechnicianWorkOrderController extends Controller
             return $order;
         });
 
-        return new WorkOrderResource($order->load(['issue.asset', 'technician']));
+        return new WorkOrderResource($order);
     }
 
     private function assignedOrders(User $user): Builder
