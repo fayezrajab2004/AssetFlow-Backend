@@ -5,7 +5,7 @@ These endpoints use the existing Sanctum session and `/api` prefix. The user mus
 | Method | Path | Purpose |
 | --- | --- | --- |
 | GET | `/api/my-work-orders?per_page=20` | Cursor-paginated list of the current technician's orders, newest first. `per_page` is 1–100. |
-| GET | `/api/work-orders/{id}` | Details of one assigned order. This path is shared with the manager details API; authorization must allow managers for organization orders and technicians for their own assigned orders. |
+| GET | `/api/work-orders/{id}` | Details for a manager in the same organization or the assigned technician. Includes the issue description and asset identity. |
 | PATCH | `/api/work-orders/{id}/status` | Start or complete an assigned order. |
 | PATCH | `/api/work-orders/{id}/notes` | Record diagnosis or repair notes while work is in progress. |
 
@@ -18,6 +18,8 @@ The agreed response shape for an in-progress order is illustrated below. The fin
   "data": {
     "id": 201,
     "issue_id": 104,
+    "issue": {"id": 104, "description": "The pump is leaking"},
+    "asset": {"id": 55, "name": "Water pump"},
     "status": "in_progress",
     "diagnosis": "Worn pump seal",
     "repair_notes": null,
@@ -68,9 +70,9 @@ The agreed response shape for an in-progress order is illustrated below. The fin
 | HTTP | Meaning |
 | --- | --- |
 | 401 | No authenticated session. |
-| 403 | User is inactive or does not have the technician role. |
+| 403 | User is inactive, or the role is not allowed for the requested operation. |
 | 404 | Order does not exist, belongs to another organization, or is assigned to another technician. |
 | 409 | Invalid state transition or notes changed outside `in_progress`. |
 | 422 | Invalid payload or missing documentation for completion. |
 
-The `work_orders` migration, `WorkOrder` model, and `WorkOrderResource` come from the manager Foundation work. The concrete response fields should be checked against that resource before the PR is merged.
+The `work_orders` migration, `WorkOrder` model, and `WorkOrderResource` come from the manager Foundation work. Issue and asset fields are included only in the details response.

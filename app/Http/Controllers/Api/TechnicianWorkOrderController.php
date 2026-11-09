@@ -29,8 +29,18 @@ class TechnicianWorkOrderController extends Controller
 
     public function show(ViewTechnicianWorkOrderRequest $request, int $workOrder): WorkOrderResource
     {
-        $order = $this->assignedOrders($request->user())
-            ->findOrFail($workOrder);
+        $user = $request->user();
+        $orders = WorkOrder::query()
+            ->where('organization_id', $user->organization_id);
+
+        if ($user->role === 'technician') {
+            $orders->where('assigned_to', $user->id);
+        }
+
+        $order = $orders->with([
+            'issue' => fn ($query) => $query->where('organization_id', $user->organization_id),
+            'issue.asset' => fn ($query) => $query->where('organization_id', $user->organization_id),
+        ])->findOrFail($workOrder);
 
         return new WorkOrderResource($order);
     }

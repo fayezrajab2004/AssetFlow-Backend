@@ -32,9 +32,62 @@ class TechnicianWorkOrdersTest extends TestCase
         $this->getJson("/api/work-orders/{$mine}")
             ->assertOk()
             ->assertJsonPath('data.id', $mine)
+            ->assertJsonPath('data.issue.description', $issue->description)
+            ->assertJsonPath('data.asset.id', $issue->asset_id)
+            ->assertJsonPath('data.asset.name', $issue->asset->name)
             ->assertJsonPath('data.status', 'open');
 
         $this->getJson("/api/work-orders/{$other}")->assertNotFound();
+    }
+
+    public function test_manager_can_view_organization_orders_but_cannot_use_technician_actions(): void
+    {
+        [$manager, $technician, $issue] = $this->makeContext();
+        $order = $this->makeWorkOrder($issue, $manager, $technician);
+
+        $this->actingAs($manager, 'web');
+        $this->getJson("/api/work-orders/{$order}")
+            ->assertOk()
+            ->assertJsonPath('data.id', $order)
+            ->assertJsonPath('data.issue.description', $issue->description)
+            ->assertJsonPath('data.asset.id', $issue->asset_id);
+        $this->getJson('/api/my-work-orders')->assertForbidden();
+        $this->patchJson("/api/work-orders/{$order}/status", ['status' => 'in_progress'])
+            ->assertForbidden();
+        $this->patchJson("/api/work-orders/{$order}/notes", ['diagnosis' => 'Text'])
+            ->assertForbidden();
+    }
+
+    public function test_manager_cannot_view_foreign_organization_order(): void
+    {
+        [$manager, $technician, $issue] = $this->makeContext();
+        $order = $this->makeWorkOrder($issue, $manager, $technician);
+        $foreignManager = $this->makeUser('maintenance_manager');
+
+        $this->actingAs($foreignManager, 'web')
+            ->getJson("/api/work-orders/{$order}")
+            ->assertNotFound();
+    }
+
+    public function test_details_do_not_expose_foreign_issue_from_inconsistent_order(): void
+    {
+        [$manager, $technician] = $this->makeContext();
+        [, , $foreignIssue] = $this->makeContext();
+        $order = DB::table('work_orders')->insertGetId([
+            'organization_id' => $manager->organization_id,
+            'issue_id' => $foreignIssue->id,
+            'created_by' => $manager->id,
+            'assigned_to' => $technician->id,
+            'status' => 'open',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->actingAs($technician, 'web')
+            ->getJson("/api/work-orders/{$order}")
+            ->assertOk()
+            ->assertJsonPath('data.issue', null)
+            ->assertJsonPath('data.asset', null);
     }
 
     public function test_technician_list_is_paginated_and_bounded(): void
@@ -185,7 +238,7 @@ class TechnicianWorkOrdersTest extends TestCase
         ]);
     }
 
-    public function test_unauthenticated_and_non_technician_users_cannot_access_workflow(): void
+    public function test_unauthenticated_and_reporter_users_cannot_access_workflow(): void
     {
         [$manager, $technician, $issue] = $this->makeContext();
         $order = $this->makeWorkOrder($issue, $manager, $technician);
@@ -198,18 +251,12 @@ class TechnicianWorkOrdersTest extends TestCase
             ->assertUnauthorized();
 
         $reporter = $this->makeUser('reporter', $manager->organization_id);
-
-        foreach ([$manager, $reporter] as $user) {
-            $this->actingAs($user, 'web');
-            $this->getJson('/api/my-work-orders')->assertForbidden();
-            $this->patchJson("/api/work-orders/{$order}/status", ['status' => 'in_progress'])
-                ->assertForbidden();
-            $this->patchJson("/api/work-orders/{$order}/notes", ['diagnosis' => 'Text'])
-                ->assertForbidden();
-        }
-
-        $this->actingAs($reporter, 'web')
-            ->getJson("/api/work-orders/{$order}")
+        $this->actingAs($reporter, 'web');
+        $this->getJson('/api/my-work-orders')->assertForbidden();
+        $this->getJson("/api/work-orders/{$order}")->assertForbidden();
+        $this->patchJson("/api/work-orders/{$order}/status", ['status' => 'in_progress'])
+            ->assertForbidden();
+        $this->patchJson("/api/work-orders/{$order}/notes", ['diagnosis' => 'Text'])
             ->assertForbidden();
     }
 
