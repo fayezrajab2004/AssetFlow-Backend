@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\SiteController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\V1\AssetController;
 use App\Http\Controllers\Api\V1\AssetServiceController;
+use App\Http\Controllers\Api\WorkOrderController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth:sanctum', 'active'])
@@ -32,6 +33,16 @@ Route::middleware(['auth:sanctum', 'active'])
         Route::patch('issues/{issue}/severity', [IssueSeverityController::class, 'update'])
             ->whereNumber('issue')
             ->name('issues.severity.update');
+
+        Route::post('/work-orders', [WorkOrderController::class, 'store'])
+            ->name('work-orders.store');
+
+        Route::patch('/work-orders/{id}/assign', [WorkOrderController::class, 'assign'])
+            ->whereNumber('id')
+            ->name('work-orders.assign');
+
+        Route::get('/work-orders', [WorkOrderController::class, 'index'])
+            ->name('work-orders.index');
 
         Route::get('sites', [SiteController::class, 'index']);
         Route::post('sites', [SiteController::class, 'store']);
