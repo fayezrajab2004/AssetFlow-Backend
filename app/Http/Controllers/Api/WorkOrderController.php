@@ -25,14 +25,22 @@ class WorkOrderController extends Controller
             $request->user()->role === 'maintenance_manager',
             403
         );
+        $request->validate([
+            'per_page' => ['sometimes', 'integer', 'between:1,100'],
+            'cursor' => ['sometimes', 'string'],
+        ]);
+
         $workOrders = WorkOrder::query()
             ->where('organization_id', $request->user()->organization_id)
             ->with([
                 'issue' => fn($query) => $query
                     ->where('organization_id', $request->user()->organization_id),
+                'issue.asset' => fn($query) => $query
+                    ->where('organization_id', $request->user()->organization_id),
             ])
             ->orderByDesc('id')
-            ->paginate(15);
+            ->cursorPaginate($request->integer('per_page', 20))
+            ->withQueryString();
 
         return WorkOrderResource::collection($workOrders);
     }
