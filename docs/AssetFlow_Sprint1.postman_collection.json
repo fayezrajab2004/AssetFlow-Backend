@@ -1,8 +1,8 @@
 {
   "info": {
-    "name": "AssetFlow — Sprint 1, 2 & 3 API",
+    "name": "AssetFlow — Sprint 1, 2, 3 & 4 API",
     "_postman_id": "4f2287eb-47c6-4860-9bb7-a0f1c2e5c75e",
-    "description": "# AssetFlow Sprint 1, 2 & 3 API\n\nOfficial local frontend handoff for the implemented Sprint 1, Sprint 2, and Sprint 3 endpoints. Auth uses Laravel Sanctum stateful SPA cookies and CSRF, never Bearer tokens. Set `base_url` to `http://localhost:8000` and use `localhost` consistently. In Postman Cookies → Domains allowlist, add `localhost` (host only) so collection scripts can read cookies. The collection pre-request script sets `Origin: http://localhost:5173`, which Sanctum requires to apply session middleware to `/api/*` requests. Collection variables `login_email` and `login_password` are intentionally blank; set them locally and avoid exporting them. See `docs/POSTMAN_SETUP.md` for Arabic setup instructions.\n\n## Recommended happy path\n1. Authentication → CSRF Cookie → Obtain CSRF Cookie.\n2. Authentication → Login → Success.\n3. Authentication → GET /api/me → Current User.\n4. Create User, Create Site, Create Asset, Create Critical Service, Link Service, Show Asset.\n5. Run Duplicate Link before Unlink; run Logout last.\n\nCreate requests save user_id, site_id, asset_id, service_id; asset creation also saves asset_code. User email and asset code use `{{$guid}}` to avoid repeat-run uniqueness collisions. Do not run the entire collection sequentially: Guest, Technician, Reporter, Inactive, and Foreign scenarios need manual account/cookie setup. No request resets or deletes a database. Saved responses are illustrative; IDs/timestamps and Laravel validation messages vary. This collection was statically checked against routes and source; the cookie flow must be verified against a running local server before claiming live execution.\n\n## Sprint 2 workflow\nSee the Sprint 2 folder. Sign in as a reporter to create and list your own Issues, then as a maintenance_manager in the same organization to list, view, and analyze them. AI results are preliminary suggestions, not confirmed diagnoses. Existing Sprint 1 requests and Sanctum cookie settings are unchanged.\n\n## Sprint 3 workflow\nUnder Sprint 2 > Issues Management, an active maintenance manager can set or clear manual severity for an Issue in their organization. Run Show Issue afterward to see recalculated impact and priority. The details request is also available to the Issue reporter. The severity update returns only the saved override; priority and impact appear on Show Issue.",
+    "description": "# AssetFlow Sprint 1, 2, 3 & 4 API\n\nOfficial local frontend handoff for the implemented Sprint 1 through Sprint 4 endpoints. Auth uses Laravel Sanctum stateful SPA cookies and CSRF, never Bearer tokens. Set `base_url` to `http://localhost:8000` and use `localhost` consistently. In Postman Cookies → Domains allowlist, add `localhost` (host only) so collection scripts can read cookies. The collection pre-request script sets `Origin: http://localhost:5173`, which Sanctum requires to apply session middleware to `/api/*` requests. Collection variables `login_email` and `login_password` are intentionally blank; set them locally and avoid exporting them. See `docs/POSTMAN_SETUP.md` for Arabic setup instructions.\n\n## Recommended happy path\n1. Authentication → CSRF Cookie → Obtain CSRF Cookie.\n2. Authentication → Login → Success.\n3. Authentication → GET /api/me → Current User.\n4. Create User, Create Site, Create Asset, Create Critical Service, Link Service, Show Asset.\n5. Run Duplicate Link before Unlink; run Logout last.\n\nCreate requests save user_id, site_id, asset_id, service_id; asset creation also saves asset_code. User email and asset code use `{{$guid}}` to avoid repeat-run uniqueness collisions. Do not run the entire collection sequentially: Guest, Technician, Reporter, Inactive, and Foreign scenarios need manual account/cookie setup. No request resets or deletes a database. Saved responses are illustrative; IDs/timestamps and Laravel validation messages vary. This collection was statically checked against routes and source; the cookie flow must be verified against a running local server before claiming live execution.\n\n## Sprint 2 workflow\nSee the Sprint 2 folder. Sign in as a reporter to create and list your own Issues, then as a maintenance_manager in the same organization to list, view, and analyze them. AI results are preliminary suggestions, not confirmed diagnoses. Existing Sprint 1 requests and Sanctum cookie settings are unchanged.\n\n## Sprint 3 workflow\nUnder Sprint 2 > Issues Management, an active maintenance manager can set or clear manual severity for an Issue in their organization. Run Show Issue afterward to see recalculated impact and priority. The details request is also available to the Issue reporter. The severity update returns only the saved override; priority and impact appear on Show Issue.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -179,6 +179,16 @@
     },
     {
       "key": "issue_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "work_order_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "technician_id",
       "value": "",
       "type": "string"
     }
@@ -9561,6 +9571,286 @@
               ]
             }
           ]
+        }
+      ]
+    },
+    {
+      "name": "Sprint 4 - Work Orders",
+      "description": "سجّل الدخول كمدير لإنشاء أمر العمل وإسناده، ثم كالفني المسند للتنفيذ. أعد تشغيل CSRF وLogin عند تبديل الحساب. استخدم work_order_id المحفوظ من طلب الإنشاء.",
+      "item": [
+        {
+          "name": "Create Work Order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/work-orders",
+            "description": "ينشئ أمر عمل مفتوحًا من بلاغ في المؤسسة نفسها. 409 إذا كان للبلاغ أمر موجود.\n\nالدور: maintenance_manager. المصادقة: جلسة Sanctum نشطة مع cookies وCSRF للطلبات المعدّلة؛ استخدم طلبات Authentication أولًا. النجاح: HTTP 201. الأخطاء المعتادة: 401، 403، 404، 409، 422.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"issue_id\": \"{{issue_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) pm.collectionVariables.set('work_order_id', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "List Work Orders",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/work-orders?per_page=20",
+            "description": "يعرض أوامر المؤسسة بترتيب ID تنازليًا مع cursor pagination. اتبع links.next للصفحة التالية.\n\nالدور: maintenance_manager. المصادقة: جلسة Sanctum نشطة مع cookies وCSRF للطلبات المعدّلة؛ استخدم طلبات Authentication أولًا. النجاح: HTTP 200. الأخطاء المعتادة: 401، 403، 422."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Assign Technician",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/work-orders/{{work_order_id}}/assign",
+            "description": "يسند أو يعيد إسناد أمر مفتوح إلى فني نشط من المؤسسة نفسها.\n\nالدور: maintenance_manager. المصادقة: جلسة Sanctum نشطة مع cookies وCSRF للطلبات المعدّلة؛ استخدم طلبات Authentication أولًا. النجاح: HTTP 200. الأخطاء المعتادة: 401، 403، 404، 409، 422.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"technician_id\": \"{{technician_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Show Work Order",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/work-orders/{{work_order_id}}",
+            "description": "يعرض تفاصيل الأمر مع وصف البلاغ واسم الأصل؛ الفني يرى أوامره المسندة فقط.\n\nالدور: maintenance_manager أو technician المسند. المصادقة: جلسة Sanctum نشطة مع cookies وCSRF للطلبات المعدّلة؛ استخدم طلبات Authentication أولًا. النجاح: HTTP 200. الأخطاء المعتادة: 401، 403، 404."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "My Work Orders",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/my-work-orders?per_page=20",
+            "description": "يعرض أوامر الفني المسندة إليه مع cursor pagination. اتبع links.next للصفحة التالية.\n\nالدور: technician. المصادقة: جلسة Sanctum نشطة مع cookies وCSRF للطلبات المعدّلة؛ استخدم طلبات Authentication أولًا. النجاح: HTTP 200. الأخطاء المعتادة: 401، 403، 422."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Start Work Order",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/work-orders/{{work_order_id}}/status",
+            "description": "يبدأ الأمر المفتوح ويضبط started_at.\n\nالدور: technician المسند. المصادقة: جلسة Sanctum نشطة مع cookies وCSRF للطلبات المعدّلة؛ استخدم طلبات Authentication أولًا. النجاح: HTTP 200. الأخطاء المعتادة: 401، 403، 404، 409، 422.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"in_progress\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Save Diagnosis and Repair Notes",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/work-orders/{{work_order_id}}/notes",
+            "description": "يحفظ التشخيص وملاحظات الإصلاح أثناء in_progress؛ يمكن إرسال أحد الحقلين فقط.\n\nالدور: technician المسند. المصادقة: جلسة Sanctum نشطة مع cookies وCSRF للطلبات المعدّلة؛ استخدم طلبات Authentication أولًا. النجاح: HTTP 200. الأخطاء المعتادة: 401، 403، 404، 409، 422.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"diagnosis\": \"Worn pump seal\",\n  \"repair_notes\": \"Replaced the seal and tested pressure\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Complete Work Order",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/work-orders/{{work_order_id}}/status",
+            "description": "يكمل الأمر بعد وجود تشخيص وملاحظات إصلاح غير فارغين ويضبط completed_at.\n\nالدور: technician المسند. المصادقة: جلسة Sanctum نشطة مع cookies وCSRF للطلبات المعدّلة؛ استخدم طلبات Authentication أولًا. النجاح: HTTP 200. الأخطاء المعتادة: 401، 403، 404، 409، 422.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"completed\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "response": []
         }
       ]
     }
