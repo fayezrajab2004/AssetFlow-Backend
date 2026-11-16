@@ -9,12 +9,15 @@ use App\Http\Controllers\Api\SiteController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\V1\AssetController;
 use App\Http\Controllers\Api\V1\AssetServiceController;
+use App\Http\Controllers\Api\WorkOrderController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth:sanctum', 'active'])
     ->group(function (): void {
+        // Authentication
         Route::get('me', [AuthController::class, 'me']);
 
+        // Issues
         Route::post('issues', [IssueController::class, 'store'])
             ->name('issues.store');
         Route::get('issues', [IssueController::class, 'index'])
@@ -25,6 +28,7 @@ Route::middleware(['auth:sanctum', 'active'])
             ->whereNumber('issue')
             ->name('issues.show');
 
+        // AI Analysis
         Route::post('issues/{issue}/analyze', [IssueAnalysisController::class, 'analyze'])
             ->whereNumber('issue')
             ->name('issues.analyze');
@@ -33,11 +37,24 @@ Route::middleware(['auth:sanctum', 'active'])
             ->whereNumber('issue')
             ->name('issues.severity.update');
 
+        // Work Orders
+        Route::post('/work-orders', [WorkOrderController::class, 'store'])
+            ->name('work-orders.store');
+
+        Route::patch('/work-orders/{id}/assign', [WorkOrderController::class, 'assign'])
+            ->whereNumber('id')
+            ->name('work-orders.assign');
+
+        Route::get('/work-orders', [WorkOrderController::class, 'index'])
+            ->name('work-orders.index');
+
+        // Sites
         Route::get('sites', [SiteController::class, 'index']);
         Route::post('sites', [SiteController::class, 'store']);
         Route::get('sites/{site}', [SiteController::class, 'show']);
         Route::patch('sites/{site}', [SiteController::class, 'update']);
 
+        // Assets
         Route::apiResource('assets', AssetController::class)
             ->only(['index', 'store', 'show'])
             ->where(['asset' => '[0-9]+']);
@@ -63,12 +80,14 @@ Route::middleware(['auth:sanctum', 'active'])
     });
 
 Route::middleware(['auth:sanctum', 'active'])->group(function (): void {
+    // Users
     Route::get('users', [UserController::class, 'index']);
     Route::post('users', [UserController::class, 'store']);
     Route::get('users/{user}', [UserController::class, 'show'])->whereNumber('user');
     Route::patch('users/{user}', [UserController::class, 'update'])->whereNumber('user');
     Route::patch('users/{user}/status', [UserController::class, 'updateStatus'])->whereNumber('user');
 
+    // Services
     Route::get('services', [ServiceController::class, 'index']);
     Route::post('services', [ServiceController::class, 'store']);
     Route::get('services/{service}', [ServiceController::class, 'show'])->whereNumber('service');
