@@ -4,8 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\Organization;
 use App\Models\User;
+use App\Models\WorkOrder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -108,16 +108,16 @@ class CrossSprintWorkflowTest extends TestCase
             ->assertJsonPath('data.priority.level', 'high')
             ->assertJsonPath('data.priority.severity_source', 'manual');
 
-        // Replace this setup with the manager's create/assign API after its Foundation PR lands.
-        $workOrderId = DB::table('work_orders')->insertGetId([
-            'organization_id' => $organization->id,
+        $workOrderId = $this->postJson('/api/work-orders', [
             'issue_id' => $issueId,
-            'created_by' => $manager->id,
-            'assigned_to' => $technicianId,
-            'status' => 'open',
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        ])->assertCreated()
+            ->assertJsonPath('data.status', 'open')
+            ->assertJsonPath('data.issue_id', $issueId)
+            ->json('data.id');
+        $this->patchJson("/api/work-orders/{$workOrderId}/assign", [
+            'technician_id' => $technicianId,
+        ])->assertOk()
+            ->assertJsonPath('data.assigned_to', $technicianId);
 
         $technician = User::findOrFail($technicianId);
         $this->app['auth']->forgetGuards();
@@ -132,23 +132,32 @@ class CrossSprintWorkflowTest extends TestCase
         $this->patchJson("/api/work-orders/{$workOrderId}/status", [
             'status' => 'completed',
         ])->assertStatus(409);
-        $this->patchJson("/api/work-orders/{$workOrderId}/status", [
+        $started = $this->patchJson("/api/work-orders/{$workOrderId}/status", [
             'status' => 'in_progress',
-        ])->assertOk();
+        ])->assertOk()
+            ->assertJsonPath('data.status', 'in_progress');
+        $this->assertNotNull($started->json('data.started_at'));
         $this->patchJson("/api/work-orders/{$workOrderId}/notes", [
             'diagnosis' => 'Worn pump seal',
             'repair_notes' => 'Replaced the seal and tested pressure',
         ])->assertOk();
-        $this->patchJson("/api/work-orders/{$workOrderId}/status", [
+        $completed = $this->patchJson("/api/work-orders/{$workOrderId}/status", [
             'status' => 'completed',
         ])->assertOk()
             ->assertJsonPath('data.status', 'completed');
+        $this->assertNotNull($completed->json('data.started_at'));
+        $this->assertNotNull($completed->json('data.completed_at'));
+        $workOrder = WorkOrder::findOrFail($workOrderId);
+        $this->assertNotNull($workOrder->started_at);
+        $this->assertNotNull($workOrder->completed_at);
 
         $this->assertDatabaseHas('work_orders', [
             'id' => $workOrderId,
             'organization_id' => $organization->id,
             'assigned_to' => $technicianId,
             'status' => 'completed',
+            'diagnosis' => 'Worn pump seal',
+            'repair_notes' => 'Replaced the seal and tested pressure',
         ]);
         $this->assertDatabaseHas('issues', ['id' => $issueId, 'status' => 'reported']);
         $this->assertDatabaseHas('assets', ['id' => $assetId, 'status' => 'operational']);
@@ -158,5 +167,10 @@ class CrossSprintWorkflowTest extends TestCase
             ->getJson("/api/issues/{$issueId}")
             ->assertOk()
             ->assertJsonPath('data.priority.level', 'high');
+        $this->getJson("/api/work-orders/{$workOrderId}")
+            ->assertOk()
+            ->assertJsonPath('data.status', 'completed')
+            ->assertJsonPath('data.issue.description', 'The pump is leaking and cannot maintain water pressure.')
+            ->assertJsonPath('data.asset.name', 'Water Pump');
     }
 }
