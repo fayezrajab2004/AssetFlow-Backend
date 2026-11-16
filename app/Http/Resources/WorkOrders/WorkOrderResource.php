@@ -12,6 +12,14 @@ class WorkOrderResource extends JsonResource
         return [
             'id' => $this->id,
             'issue_id' => $this->issue_id,
+            'issue' => $this->whenLoaded('issue', fn (): ?array => $this->issue ? [
+                'id' => $this->issue->id,
+                'description' => $this->issue->description,
+            ] : null),
+            'asset' => $this->whenLoaded('issue', fn (): ?array => $this->issue?->asset ? [
+                'id' => $this->issue->asset->id,
+                'name' => $this->issue->asset->name,
+            ] : null),
             'organization_id' => $this->organization_id,
             'created_by' => $this->created_by,
             'assigned_to' => $this->assigned_to,
