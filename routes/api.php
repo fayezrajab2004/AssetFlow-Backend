@@ -68,6 +68,10 @@ Route::middleware(['auth:sanctum', 'active'])
         Route::patch('sites/{site}', [SiteController::class, 'update']);
 
         // Assets
+        Route::get('assets/{asset}/maintenance-history', [WorkOrderController::class, 'assetMaintenanceHistory'])
+            ->whereNumber('asset')
+            ->name('assets.maintenance-history.index');
+
         Route::apiResource('assets', AssetController::class)
             ->only(['index', 'store', 'show'])
             ->where(['asset' => '[0-9]+']);

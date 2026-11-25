@@ -172,5 +172,16 @@ class CrossSprintWorkflowTest extends TestCase
             ->assertJsonPath('data.status', 'completed')
             ->assertJsonPath('data.issue.description', 'The pump is leaking and cannot maintain water pressure.')
             ->assertJsonPath('data.asset.name', 'Water Pump');
+
+        $this->getJson("/api/assets/{$assetId}/maintenance-history")
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $workOrderId)
+            ->assertJsonPath('data.0.issue_id', $issueId)
+            ->assertJsonPath('data.0.diagnosis', 'Worn pump seal')
+            ->assertJsonPath('data.0.repair_notes', 'Replaced the seal and tested pressure')
+            ->assertJsonPath('data.0.technician_id', $technicianId)
+            ->assertJsonPath('data.0.technician_name', $technician->name)
+            ->assertJsonPath('data.0.completed_at', $completed->json('data.completed_at'));
     }
 }
