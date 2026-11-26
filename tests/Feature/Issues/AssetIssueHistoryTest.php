@@ -86,6 +86,21 @@ class AssetIssueHistoryTest extends TestCase
             ->assertJsonPath('data.0.id', $own->id);
     }
 
+    public function test_asset_with_a_foreign_site_returns_not_found(): void
+    {
+        [$manager, $reporter, $asset] = $this->makeContext();
+        [, , $foreignAsset] = $this->makeContext();
+        $asset->site_id = $foreignAsset->site_id;
+        $asset->save();
+        $this->makeIssue($reporter, $asset, 'Issue on an inconsistent asset');
+
+        $this->actingAs($manager, 'web');
+        $this->getJson("/api/assets/{$asset->id}")
+            ->assertNotFound();
+        $this->getJson("/api/assets/{$asset->id}/issues")
+            ->assertNotFound();
+    }
+
     public function test_history_requires_authentication_active_manager_and_valid_query(): void
     {
         [$manager, $reporter, $asset] = $this->makeContext();

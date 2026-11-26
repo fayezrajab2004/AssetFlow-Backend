@@ -39,6 +39,8 @@ class IssueController extends Controller
         $organizationId = $request->user()->organization_id;
         $assetRecord = Asset::query()
             ->where('organization_id', $organizationId)
+            ->whereHas('site', fn (Builder $site) => $site
+                ->where('organization_id', $organizationId))
             ->findOrFail($asset);
 
         $issues = $assetRecord->issues()
