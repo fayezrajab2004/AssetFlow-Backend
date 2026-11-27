@@ -5,9 +5,12 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\WorkOrders\AssignTechnicianRequest;
 use App\Http\Requests\WorkOrders\StoreWorkOrderRequest;
+use App\Http\Resources\WorkOrders\MaintenanceHistoryResource;
 use App\Http\Resources\WorkOrders\WorkOrderResource;
+use App\Models\Asset;
 use App\Models\Issue;
 use App\Models\WorkOrder;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -16,7 +19,45 @@ use Illuminate\Support\Facades\DB;
 
 class WorkOrderController extends Controller
 {
+    public function assetMaintenanceHistory(Request $request, int $asset): AnonymousResourceCollection
+    {
+        abort_unless($request->user()->role === 'maintenance_manager', 403);
 
+        $request->validate([
+            'per_page' => ['sometimes', 'integer', 'between:1,100'],
+            'cursor' => ['sometimes', 'string'],
+        ]);
+
+        $organizationId = $request->user()->organization_id;
+        $assetRecord = Asset::query()
+            ->where('organization_id', $organizationId)
+            ->whereHas('site', fn (Builder $site) => $site
+                ->where('organization_id', $organizationId))
+            ->findOrFail($asset);
+
+        // A non-null sort key keeps historical completed rows with no completed_at cursor-safe.
+        $orders = WorkOrder::query()
+            ->fromSub(
+                DB::table('work_orders')
+                    ->select('work_orders.*')
+                    ->selectRaw("COALESCE(completed_at, '1970-01-01 00:00:00') as completed_sort_at"),
+                'work_orders',
+            )
+            ->where('organization_id', $organizationId)
+            ->where('status', 'completed')
+            ->whereHas('issue', fn (Builder $issue) => $issue
+                ->where('organization_id', $organizationId)
+                ->where('asset_id', $assetRecord->id))
+            ->with(['technician' => fn ($technician) => $technician
+                ->where('organization_id', $organizationId)
+                ->select(['id', 'name'])])
+            ->orderByDesc('completed_sort_at')
+            ->orderByDesc('id')
+            ->cursorPaginate($request->integer('per_page', 20))
+            ->withQueryString();
+
+        return MaintenanceHistoryResource::collection($orders);
+    }
 
     public function index(Request $request): AnonymousResourceCollection
     {
