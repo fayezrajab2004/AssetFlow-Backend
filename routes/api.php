@@ -29,6 +29,10 @@ Route::middleware(['auth:sanctum', 'active'])
             ->whereNumber('issue')
             ->name('issues.show');
 
+        Route::get('assets/{asset}/issues', [IssueController::class, 'assetHistory'])
+            ->whereNumber('asset')
+            ->name('assets.issues.index');
+
         // AI Analysis
         Route::post('issues/{issue}/analyze', [IssueAnalysisController::class, 'analyze'])
             ->whereNumber('issue')
