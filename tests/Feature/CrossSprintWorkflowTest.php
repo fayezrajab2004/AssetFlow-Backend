@@ -172,5 +172,26 @@ class CrossSprintWorkflowTest extends TestCase
             ->assertJsonPath('data.status', 'completed')
             ->assertJsonPath('data.issue.description', 'The pump is leaking and cannot maintain water pressure.')
             ->assertJsonPath('data.asset.name', 'Water Pump');
+
+        $this->getJson("/api/assets/{$assetId}/issues")
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $issueId);
+
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($reporter, 'web');
+        $newIssueId = $this->postJson('/api/issues', [
+            'asset_id' => $assetId,
+            'description' => 'A second fault without a work order.',
+        ])->assertCreated()->json('data.id');
+
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($manager, 'web')
+            ->getJson("/api/assets/{$assetId}/issues")
+            ->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.id', $newIssueId)
+            ->assertJsonPath('data.1.id', $issueId);
+        $this->assertDatabaseCount('work_orders', 1);
     }
 }

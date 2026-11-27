@@ -8,7 +8,9 @@ use App\Http\Requests\Issues\CreateIssueRequest;
 use App\Http\Requests\Issues\ListIssuesRequest;
 use App\Http\Requests\Issues\ListMyIssuesRequest;
 use App\Http\Requests\Issues\ViewIssueRequest;
+use App\Http\Resources\Issues\IssueHistoryResource;
 use App\Http\Resources\Issues\IssueResource;
+use App\Models\Asset;
 use App\Models\Issue;
 use App\Support\PriorityCalculator;
 use App\Support\PriorityExplainer;
@@ -30,6 +32,25 @@ class IssueController extends Controller
             ->withQueryString();
 
         return IssueResource::collection($issues);
+    }
+
+    public function assetHistory(ListIssuesRequest $request, int $asset): AnonymousResourceCollection
+    {
+        $organizationId = $request->user()->organization_id;
+        $assetRecord = Asset::query()
+            ->where('organization_id', $organizationId)
+            ->whereHas('site', fn (Builder $site) => $site
+                ->where('organization_id', $organizationId))
+            ->findOrFail($asset);
+
+        $issues = $assetRecord->issues()
+            ->where('organization_id', $organizationId)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->cursorPaginate($request->integer('per_page', 20))
+            ->withQueryString();
+
+        return IssueHistoryResource::collection($issues);
     }
 
     public function store(CreateIssueRequest $request): JsonResponse
