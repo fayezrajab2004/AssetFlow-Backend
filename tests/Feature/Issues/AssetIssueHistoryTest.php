@@ -132,6 +132,51 @@ class AssetIssueHistoryTest extends TestCase
         $this->getJson("{$path}?cursor[]=invalid")->assertUnprocessable()->assertJsonValidationErrors('cursor');
     }
 
+    public function test_cursor_pages_keep_null_created_at_issues_without_gaps(): void
+    {
+        [$manager, $reporter, $asset] = $this->makeContext();
+        $tieLow = $this->makeIssue($reporter, $asset, 'Older tie', '2026-11-20 10:00:00');
+        $tieHigh = $this->makeIssue($reporter, $asset, 'Newer tie', '2026-11-20 10:00:00');
+        $newest = $this->makeIssue($reporter, $asset, 'Newest', '2026-11-21 10:00:00');
+        $nullLow = $this->makeIssue($reporter, $asset, 'Null low');
+        $nullMiddle = $this->makeIssue($reporter, $asset, 'Null middle');
+        $nullHigh = $this->makeIssue($reporter, $asset, 'Null high');
+        DB::table('issues')->whereIn('id', [$nullLow->id, $nullMiddle->id, $nullHigh->id])
+            ->update(['created_at' => null]);
+
+        $expected = [
+            $newest->id, $tieHigh->id, $tieLow->id,
+            $nullHigh->id, $nullMiddle->id, $nullLow->id,
+        ];
+        $this->actingAs($manager, 'web');
+        $url = "/api/assets/{$asset->id}/issues?per_page=2";
+        $actual = [];
+        $secondPage = null;
+
+        for ($page = 1; $page <= 3; $page++) {
+            $response = $this->getJson($url)
+                ->assertOk()
+                ->assertJsonCount(2, 'data');
+            $actual = array_merge($actual, array_column($response->json('data'), 'id'));
+            if ($page === 2) {
+                $secondPage = $response;
+                $response->assertJsonPath('data.1.created_at', null);
+            }
+            $url = $response->json('links.next');
+            if ($page < 3) {
+                $this->assertNotNull($url);
+            }
+        }
+
+        $this->assertNull($url);
+        $this->assertSame($expected, $actual);
+        $this->assertCount(6, array_unique($actual));
+        $this->getJson($secondPage->json('links.prev'))
+            ->assertOk()
+            ->assertJsonPath('data.0.id', $newest->id)
+            ->assertJsonPath('data.1.id', $tieHigh->id);
+    }
+
     public function test_get_history_does_not_change_issue_or_work_order_records(): void
     {
         [$manager, $reporter, $asset] = $this->makeContext();
