@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\Response;
 
 class IssueController extends Controller
@@ -43,9 +44,16 @@ class IssueController extends Controller
                 ->where('organization_id', $organizationId))
             ->findOrFail($asset);
 
-        $issues = $assetRecord->issues()
+        $issues = Issue::query()
+            ->fromSub(
+                DB::table('issues')
+                    ->select('issues.*')
+                    ->selectRaw("COALESCE(created_at, '1970-01-01 00:00:00') as created_sort_at"),
+                'issues',
+            )
             ->where('organization_id', $organizationId)
-            ->orderByDesc('created_at')
+            ->where('asset_id', $assetRecord->id)
+            ->orderByDesc('created_sort_at')
             ->orderByDesc('id')
             ->cursorPaginate($request->integer('per_page', 20))
             ->withQueryString();
