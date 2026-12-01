@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\DashboardOverviewController;
 use App\Http\Controllers\Api\IssueAnalysisController;
 use App\Http\Controllers\Api\IssueController;
 use App\Http\Controllers\Api\IssueSeverityController;
@@ -64,6 +65,10 @@ Route::middleware(['auth:sanctum', 'active'])
         Route::patch('work-orders/{workOrder}/status', [TechnicianWorkOrderController::class, 'updateStatus'])
             ->whereNumber('workOrder')
             ->name('work-orders.status.update');
+
+        // Dashboard
+        Route::get('dashboard/overview', DashboardOverviewController::class)
+            ->name('dashboard.overview');
 
         // Sites
         Route::get('sites', [SiteController::class, 'index']);
