@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\DashboardOverviewController;
 use App\Http\Controllers\Api\IssueAnalysisController;
 use App\Http\Controllers\Api\IssueController;
 use App\Http\Controllers\Api\IssueSeverityController;
+use App\Http\Controllers\Api\RecentActivityController;
 use App\Http\Controllers\Api\ServiceController;
 use App\Http\Controllers\Api\SiteController;
 use App\Http\Controllers\Api\TechnicianWorkOrderController;
@@ -18,6 +19,9 @@ Route::middleware(['auth:sanctum', 'active'])
     ->group(function (): void {
         // Authentication
         Route::get('me', [AuthController::class, 'me']);
+
+        Route::get('dashboard/recent-activity', RecentActivityController::class)
+            ->name('dashboard.recent-activity');
 
         // Issues
         Route::post('issues', [IssueController::class, 'store'])
