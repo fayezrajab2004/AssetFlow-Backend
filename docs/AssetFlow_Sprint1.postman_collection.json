@@ -1,8 +1,8 @@
 {
   "info": {
-    "name": "AssetFlow — Sprint 1, 2, 3 & 4 API",
+    "name": "AssetFlow — Sprint 1, 2, 3, 4 & 5 API",
     "_postman_id": "4f2287eb-47c6-4860-9bb7-a0f1c2e5c75e",
-    "description": "# AssetFlow Sprint 1, 2, 3 & 4 API\n\nOfficial local frontend handoff for the implemented Sprint 1 through Sprint 4 endpoints. Auth uses Laravel Sanctum stateful SPA cookies and CSRF, never Bearer tokens. Set `base_url` to `http://localhost:8000` and use `localhost` consistently. In Postman Cookies → Domains allowlist, add `localhost` (host only) so collection scripts can read cookies. The collection pre-request script sets `Origin: http://localhost:5173`, which Sanctum requires to apply session middleware to `/api/*` requests. Collection variables `login_email` and `login_password` are intentionally blank; set them locally and avoid exporting them. See `docs/POSTMAN_SETUP.md` for Arabic setup instructions.\n\n## Recommended happy path\n1. Authentication → CSRF Cookie → Obtain CSRF Cookie.\n2. Authentication → Login → Success.\n3. Authentication → GET /api/me → Current User.\n4. Create User, Create Site, Create Asset, Create Critical Service, Link Service, Show Asset.\n5. Run Duplicate Link before Unlink; run Logout last.\n\nCreate requests save user_id, site_id, asset_id, service_id; asset creation also saves asset_code. User email and asset code use `{{$guid}}` to avoid repeat-run uniqueness collisions. Do not run the entire collection sequentially: Guest, Technician, Reporter, Inactive, and Foreign scenarios need manual account/cookie setup. No request resets or deletes a database. Saved responses are illustrative; IDs/timestamps and Laravel validation messages vary. This collection was statically checked against routes and source; the cookie flow must be verified against a running local server before claiming live execution.\n\n## Sprint 2 workflow\nSee the Sprint 2 folder. Sign in as a reporter to create and list your own Issues, then as a maintenance_manager in the same organization to list, view, and analyze them. AI results are preliminary suggestions, not confirmed diagnoses. Existing Sprint 1 requests and Sanctum cookie settings are unchanged.\n\n## Sprint 3 workflow\nUnder Sprint 2 > Issues Management, an active maintenance manager can set or clear manual severity for an Issue in their organization. Run Show Issue afterward to see recalculated impact and priority. The details request is also available to the Issue reporter. The severity update returns only the saved override; priority and impact appear on Show Issue.",
+    "description": "# AssetFlow Sprint 1, 2, 3, 4 & 5 API\n\nOfficial local frontend handoff for the implemented Sprint 1 through Sprint 5 endpoints. Auth uses Laravel Sanctum stateful SPA cookies and CSRF, never Bearer tokens. Set `base_url` to `http://localhost:8000` and use `localhost` consistently. In Postman Cookies → Domains allowlist, add `localhost` (host only) so collection scripts can read cookies. The collection pre-request script sets `Origin: http://localhost:5173`, which Sanctum requires to apply session middleware to `/api/*` requests. Collection variables `login_email` and `login_password` are intentionally blank; set them locally and avoid exporting them. See `docs/POSTMAN_SETUP.md` for Arabic setup instructions.\n\n## Recommended happy path\n1. Authentication → CSRF Cookie → Obtain CSRF Cookie.\n2. Authentication → Login → Success.\n3. Authentication → GET /api/me → Current User.\n4. Create User, Create Site, Create Asset, Create Critical Service, Link Service, Show Asset.\n5. Run Duplicate Link before Unlink; run Logout last.\n\nCreate requests save user_id, site_id, asset_id, service_id; asset creation also saves asset_code. User email and asset code use `{{$guid}}` to avoid repeat-run uniqueness collisions. Do not run the entire collection sequentially: Guest, Technician, Reporter, Inactive, and Foreign scenarios need manual account/cookie setup. No request resets or deletes a database. Saved responses are illustrative; IDs/timestamps and Laravel validation messages vary. This collection was statically checked against routes and source; the cookie flow must be verified against a running local server before claiming live execution.\n\n## Sprint 2 workflow\nSee the Sprint 2 folder. Sign in as a reporter to create and list your own Issues, then as a maintenance_manager in the same organization to list, view, and analyze them. AI results are preliminary suggestions, not confirmed diagnoses. Existing Sprint 1 requests and Sanctum cookie settings are unchanged.\n\n## Sprint 3 workflow\nUnder Sprint 2 > Issues Management, an active maintenance manager can set or clear manual severity for an Issue in their organization. Run Show Issue afterward to see recalculated impact and priority. The details request is also available to the Issue reporter. The severity update returns only the saved override; priority and impact appear on Show Issue.\n\n## Sprint 5 workflow\nSign in as an active maintenance manager and run Current User. Set asset_id to an existing asset in the manager's organization. Use the Sprint 5 - Histories and Dashboard folder for the four read-only requests. Follow links.next to page through either history. See docs/SPRINT5_FRONTEND_HANDOFF.md for the endpoint contracts.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -9851,6 +9851,744 @@
             }
           ],
           "response": []
+        }
+      ]
+    },
+    {
+      "name": "Sprint 5 - Histories and Dashboard",
+      "description": "Manager-only, read-only endpoints. Use the existing Authentication requests first.",
+      "item": [
+        {
+          "name": "Get Asset Maintenance History",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/assets/{{asset_id}}/maintenance-history?per_page=20",
+            "description": "Completed work orders for this asset, newest completion first, then descending ID. Historical dates, notes, and same-organization technician fields may be null. per_page defaults to 20 (1-100). Follow links.next for another page; omit cursor on the first request. Requires an active maintenance_manager and the existing Sanctum session."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 - First page",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/api/assets/{{asset_id}}/maintenance-history?per_page=1"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": [\n    {\n      \"id\": 201,\n      \"issue_id\": 104,\n      \"status\": \"completed\",\n      \"diagnosis\": \"Worn pump seal\",\n      \"repair_notes\": \"Replaced the seal and tested the pump.\",\n      \"technician_id\": 12,\n      \"technician_name\": \"Demo Technician\",\n      \"completed_at\": \"2026-11-23T12:15:00.000000Z\"\n    }\n  ],\n  \"links\": {\n    \"first\": null,\n    \"last\": null,\n    \"prev\": null,\n    \"next\": \"http://localhost:8000/api/assets/55/maintenance-history?per_page=1&cursor=eyJjb21wbGV0ZWRfc29ydF9hdCI6IjIwMjYtMTEtMjMgMTI6MTU6MDAiLCJpZCI6MjAxLCJfcG9pbnRzVG9OZXh0SXRlbXMiOnRydWV9\"\n  },\n  \"meta\": {\n    \"path\": \"http://localhost:8000/api/assets/55/maintenance-history\",\n    \"per_page\": 1,\n    \"next_cursor\": \"eyJjb21wbGV0ZWRfc29ydF9hdCI6IjIwMjYtMTEtMjMgMTI6MTU6MDAiLCJpZCI6MjAxLCJfcG9pbnRzVG9OZXh0SXRlbXMiOnRydWV9\",\n    \"prev_cursor\": null\n  }\n}"
+            },
+            {
+              "name": "200 - Last page with nullable fields",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/api/assets/{{asset_id}}/maintenance-history?per_page=1&cursor=eyJjb21wbGV0ZWRfc29ydF9hdCI6IjIwMjYtMTEtMjMgMTI6MTU6MDAiLCJpZCI6MjAxLCJfcG9pbnRzVG9OZXh0SXRlbXMiOnRydWV9"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": [\n    {\n      \"id\": 197,\n      \"issue_id\": 102,\n      \"status\": \"completed\",\n      \"diagnosis\": null,\n      \"repair_notes\": null,\n      \"technician_id\": null,\n      \"technician_name\": null,\n      \"completed_at\": null\n    }\n  ],\n  \"links\": {\n    \"first\": null,\n    \"last\": null,\n    \"prev\": \"http://localhost:8000/api/assets/55/maintenance-history?per_page=1&cursor=eyJjb21wbGV0ZWRfc29ydF9hdCI6IjE5NzAtMDEtMDEgMDA6MDA6MDAiLCJpZCI6MTk3LCJfcG9pbnRzVG9OZXh0SXRlbXMiOmZhbHNlfQ\",\n    \"next\": null\n  },\n  \"meta\": {\n    \"path\": \"http://localhost:8000/api/assets/55/maintenance-history\",\n    \"per_page\": 1,\n    \"next_cursor\": null,\n    \"prev_cursor\": \"eyJjb21wbGV0ZWRfc29ydF9hdCI6IjE5NzAtMDEtMDEgMDA6MDA6MDAiLCJpZCI6MTk3LCJfcG9pbnRzVG9OZXh0SXRlbXMiOmZhbHNlfQ\"\n  }\n}"
+            },
+            {
+              "name": "200 - Empty history",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/api/assets/{{asset_id}}/maintenance-history"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": [],\n  \"links\": {\n    \"first\": null,\n    \"last\": null,\n    \"prev\": null,\n    \"next\": null\n  },\n  \"meta\": {\n    \"path\": \"http://localhost:8000/api/assets/55/maintenance-history\",\n    \"per_page\": 20,\n    \"next_cursor\": null,\n    \"prev_cursor\": null\n  }\n}"
+            },
+            {
+              "name": "401 - No authenticated session",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/api/assets/{{asset_id}}/maintenance-history"
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"message\": \"Unauthenticated.\"\n}"
+            },
+            {
+              "name": "403 - Role is not authorized",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/api/assets/{{asset_id}}/maintenance-history"
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"message\": \"\"\n}"
+            },
+            {
+              "name": "403 - Inactive account",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/api/assets/{{asset_id}}/maintenance-history"
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"message\": \"Your account is inactive or unauthorized.\"\n}"
+            },
+            {
+              "name": "404 - Asset missing or outside organization",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/api/assets/999999/maintenance-history"
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"message\": \"No query results for model [App\\\\Models\\\\Asset] 999999\"\n}"
+            },
+            {
+              "name": "422 - Invalid per_page",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/api/assets/{{asset_id}}/maintenance-history?per_page=0"
+              },
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"message\": \"The per page field must be between 1 and 100.\",\n  \"errors\": {\n    \"per_page\": [\n      \"The per page field must be between 1 and 100.\"\n    ]\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get Asset Issue History",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/assets/{{asset_id}}/issues?per_page=20",
+            "description": "All issues for this asset, including issues without a work order. Ordered by creation date, then ID, both descending. created_at may be null. per_page defaults to 20 (1-100). Follow links.next for another page; omit cursor on the first request. Requires an active maintenance_manager and the existing Sanctum session."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 - First page",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/api/assets/{{asset_id}}/issues?per_page=1"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": [\n    {\n      \"id\": 104,\n      \"description\": \"The water pump is leaking.\",\n      \"status\": \"reported\",\n      \"created_at\": \"2026-11-23T10:00:00.000000Z\"\n    }\n  ],\n  \"links\": {\n    \"first\": null,\n    \"last\": null,\n    \"prev\": null,\n    \"next\": \"http://localhost:8000/api/assets/55/issues?per_page=1&cursor=eyJjcmVhdGVkX3NvcnRfYXQiOiIyMDI2LTExLTIzIDEwOjAwOjAwIiwiaWQiOjEwNCwiX3BvaW50c1RvTmV4dEl0ZW1zIjp0cnVlfQ\"\n  },\n  \"meta\": {\n    \"path\": \"http://localhost:8000/api/assets/55/issues\",\n    \"per_page\": 1,\n    \"next_cursor\": \"eyJjcmVhdGVkX3NvcnRfYXQiOiIyMDI2LTExLTIzIDEwOjAwOjAwIiwiaWQiOjEwNCwiX3BvaW50c1RvTmV4dEl0ZW1zIjp0cnVlfQ\",\n    \"prev_cursor\": null\n  }\n}"
+            },
+            {
+              "name": "200 - Last page with nullable fields",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/api/assets/{{asset_id}}/issues?per_page=1&cursor=eyJjcmVhdGVkX3NvcnRfYXQiOiIyMDI2LTExLTIzIDEwOjAwOjAwIiwiaWQiOjEwNCwiX3BvaW50c1RvTmV4dEl0ZW1zIjp0cnVlfQ"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": [\n    {\n      \"id\": 102,\n      \"description\": \"The water pump vibrates at startup.\",\n      \"status\": \"under_review\",\n      \"created_at\": null\n    }\n  ],\n  \"links\": {\n    \"first\": null,\n    \"last\": null,\n    \"prev\": \"http://localhost:8000/api/assets/55/issues?per_page=1&cursor=eyJjcmVhdGVkX3NvcnRfYXQiOiIxOTcwLTAxLTAxIDAwOjAwOjAwIiwiaWQiOjEwMiwiX3BvaW50c1RvTmV4dEl0ZW1zIjpmYWxzZX0\",\n    \"next\": null\n  },\n  \"meta\": {\n    \"path\": \"http://localhost:8000/api/assets/55/issues\",\n    \"per_page\": 1,\n    \"next_cursor\": null,\n    \"prev_cursor\": \"eyJjcmVhdGVkX3NvcnRfYXQiOiIxOTcwLTAxLTAxIDAwOjAwOjAwIiwiaWQiOjEwMiwiX3BvaW50c1RvTmV4dEl0ZW1zIjpmYWxzZX0\"\n  }\n}"
+            },
+            {
+              "name": "200 - Empty history",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/api/assets/{{asset_id}}/issues"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": [],\n  \"links\": {\n    \"first\": null,\n    \"last\": null,\n    \"prev\": null,\n    \"next\": null\n  },\n  \"meta\": {\n    \"path\": \"http://localhost:8000/api/assets/55/issues\",\n    \"per_page\": 20,\n    \"next_cursor\": null,\n    \"prev_cursor\": null\n  }\n}"
+            },
+            {
+              "name": "401 - No authenticated session",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/api/assets/{{asset_id}}/issues"
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"message\": \"Unauthenticated.\"\n}"
+            },
+            {
+              "name": "403 - Role is not authorized",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/api/assets/{{asset_id}}/issues"
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"message\": \"This action is unauthorized.\"\n}"
+            },
+            {
+              "name": "403 - Inactive account",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/api/assets/{{asset_id}}/issues"
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"message\": \"Your account is inactive or unauthorized.\"\n}"
+            },
+            {
+              "name": "404 - Asset missing or outside organization",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/api/assets/999999/issues"
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"message\": \"No query results for model [App\\\\Models\\\\Asset] 999999\"\n}"
+            },
+            {
+              "name": "422 - Invalid per_page",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/api/assets/{{asset_id}}/issues?per_page=0"
+              },
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"message\": \"The per page field must be between 1 and 100.\",\n  \"errors\": {\n    \"per_page\": [\n      \"The per page field must be between 1 and 100.\"\n    ]\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get Dashboard Overview",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/dashboard/overview",
+            "description": "Organization counts for assets, issues, active work orders (open or in_progress), and completed work orders. Empty counts are zero. Requires an active maintenance_manager and the existing Sanctum session."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 - Organization counts",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/api/dashboard/overview"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"total_assets\": 12,\n    \"total_issues\": 27,\n    \"active_work_orders\": 5,\n    \"completed_work_orders\": 8\n  }\n}"
+            },
+            {
+              "name": "200 - Empty organization",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/api/dashboard/overview"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"total_assets\": 0,\n    \"total_issues\": 0,\n    \"active_work_orders\": 0,\n    \"completed_work_orders\": 0\n  }\n}"
+            },
+            {
+              "name": "401 - No authenticated session",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/api/dashboard/overview"
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"message\": \"Unauthenticated.\"\n}"
+            },
+            {
+              "name": "403 - Role is not authorized",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/api/dashboard/overview"
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"message\": \"This action is unauthorized.\"\n}"
+            },
+            {
+              "name": "403 - Inactive account",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/api/dashboard/overview"
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"message\": \"Your account is inactive or unauthorized.\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get Dashboard Recent Activity",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/dashboard/recent-activity",
+            "description": "Up to five issue-created and work-order-completed events, newest first. Events require timestamps. No pagination. Requires an active maintenance_manager and the existing Sanctum session."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 - Mixed recent activity",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/api/dashboard/recent-activity"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": [\n    {\n      \"type\": \"work_order_completed\",\n      \"id\": 201,\n      \"issue_id\": 104,\n      \"asset_id\": 55,\n      \"asset_name\": \"Water Pump\",\n      \"occurred_at\": \"2026-11-23T12:15:00.000000Z\"\n    },\n    {\n      \"type\": \"issue_created\",\n      \"id\": 104,\n      \"issue_id\": 104,\n      \"asset_id\": 55,\n      \"asset_name\": \"Water Pump\",\n      \"occurred_at\": \"2026-11-23T10:00:00.000000Z\"\n    }\n  ]\n}"
+            },
+            {
+              "name": "200 - Empty activity",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/api/dashboard/recent-activity"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": []\n}"
+            },
+            {
+              "name": "401 - No authenticated session",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/api/dashboard/recent-activity"
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"message\": \"Unauthenticated.\"\n}"
+            },
+            {
+              "name": "403 - Role is not authorized",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/api/dashboard/recent-activity"
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"message\": \"\"\n}"
+            },
+            {
+              "name": "403 - Inactive account",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/api/dashboard/recent-activity"
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"message\": \"Your account is inactive or unauthorized.\"\n}"
+            }
+          ]
         }
       ]
     }
