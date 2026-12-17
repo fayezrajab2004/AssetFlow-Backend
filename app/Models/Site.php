@@ -24,4 +24,9 @@ class Site extends Model
     {
         return $this->hasMany(Asset::class);
     }
+
+    public function siteStocks(): HasMany
+    {
+        return $this->hasMany(SiteStock::class);
+    }
 }

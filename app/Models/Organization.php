@@ -16,8 +16,19 @@ class Organization extends Model
     {
         return $this->hasMany(Issue::class);
     }
+
     public function workOrders(): HasMany
     {
         return $this->hasMany(WorkOrder::class);
+    }
+
+    public function spareParts(): HasMany
+    {
+        return $this->hasMany(SparePart::class);
+    }
+
+    public function siteStocks(): HasMany
+    {
+        return $this->hasMany(SiteStock::class);
     }
 }

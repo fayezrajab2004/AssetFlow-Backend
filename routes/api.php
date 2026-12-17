@@ -8,6 +8,8 @@ use App\Http\Controllers\Api\IssueSeverityController;
 use App\Http\Controllers\Api\RecentActivityController;
 use App\Http\Controllers\Api\ServiceController;
 use App\Http\Controllers\Api\SiteController;
+use App\Http\Controllers\Api\SiteStockController;
+use App\Http\Controllers\Api\SparePartController;
 use App\Http\Controllers\Api\TechnicianWorkOrderController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\V1\AssetController;
@@ -79,6 +81,18 @@ Route::middleware(['auth:sanctum', 'active'])
         Route::post('sites', [SiteController::class, 'store']);
         Route::get('sites/{site}', [SiteController::class, 'show']);
         Route::patch('sites/{site}', [SiteController::class, 'update']);
+        Route::get('sites/{site}/stock', [SiteStockController::class, 'index'])
+            ->whereNumber('site')->name('sites.stock.index');
+        Route::patch('sites/{site}/stock/{sparePart}', [SiteStockController::class, 'update'])
+            ->whereNumber(['site', 'sparePart'])->name('sites.stock.update');
+
+        // Spare Parts
+        Route::get('spare-parts', [SparePartController::class, 'index'])->name('spare-parts.index');
+        Route::post('spare-parts', [SparePartController::class, 'store'])->name('spare-parts.store');
+        Route::get('spare-parts/{sparePart}', [SparePartController::class, 'show'])
+            ->whereNumber('sparePart')->name('spare-parts.show');
+        Route::patch('spare-parts/{sparePart}', [SparePartController::class, 'update'])
+            ->whereNumber('sparePart')->name('spare-parts.update');
 
         // Assets
         Route::get('assets/{asset}/maintenance-history', [WorkOrderController::class, 'assetMaintenanceHistory'])
