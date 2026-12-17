@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class SiteStock extends Model
 {
+    public const MAX_QUANTITY = 4_294_967_295;
+
     protected $fillable = [
         'organization_id',
         'site_id',

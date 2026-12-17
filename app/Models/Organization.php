@@ -31,4 +31,14 @@ class Organization extends Model
     {
         return $this->hasMany(SiteStock::class);
     }
+
+    public function stockOperations(): HasMany
+    {
+        return $this->hasMany(StockOperation::class);
+    }
+
+    public function stockMovements(): HasMany
+    {
+        return $this->hasMany(StockMovement::class);
+    }
 }

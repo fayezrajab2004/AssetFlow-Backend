@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\ServiceController;
 use App\Http\Controllers\Api\SiteController;
 use App\Http\Controllers\Api\SiteStockController;
 use App\Http\Controllers\Api\SparePartController;
+use App\Http\Controllers\Api\StockMovementController;
 use App\Http\Controllers\Api\TechnicianWorkOrderController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\V1\AssetController;
@@ -85,6 +86,10 @@ Route::middleware(['auth:sanctum', 'active'])
             ->whereNumber('site')->name('sites.stock.index');
         Route::patch('sites/{site}/stock/{sparePart}', [SiteStockController::class, 'update'])
             ->whereNumber(['site', 'sparePart'])->name('sites.stock.update');
+        Route::get('sites/{site}/stock-movements', [StockMovementController::class, 'index'])
+            ->whereNumber('site')->name('sites.stock-movements.index');
+        Route::post('sites/{site}/stock-movements', [StockMovementController::class, 'store'])
+            ->whereNumber('site')->name('sites.stock-movements.store');
 
         // Spare Parts
         Route::get('spare-parts', [SparePartController::class, 'index'])->name('spare-parts.index');

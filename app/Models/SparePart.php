@@ -34,4 +34,9 @@ class SparePart extends Model
     {
         return $this->hasMany(SiteStock::class);
     }
+
+    public function stockMovements(): HasMany
+    {
+        return $this->hasMany(StockMovement::class);
+    }
 }
