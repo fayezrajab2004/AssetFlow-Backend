@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\V1\AssetController;
 use App\Http\Controllers\Api\V1\AssetServiceController;
 use App\Http\Controllers\Api\WorkOrderController;
+use App\Http\Middleware\EnsureInventoryRouteIdsFitInteger;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth:sanctum', 'active'])
@@ -84,12 +85,16 @@ Route::middleware(['auth:sanctum', 'active'])
         Route::get('sites/{site}', [SiteController::class, 'show']);
         Route::patch('sites/{site}', [SiteController::class, 'update']);
         Route::get('sites/{site}/stock', [SiteStockController::class, 'index'])
+            ->middleware(EnsureInventoryRouteIdsFitInteger::class)
             ->whereNumber('site')->name('sites.stock.index');
         Route::patch('sites/{site}/stock/{sparePart}', [SiteStockController::class, 'update'])
+            ->middleware(EnsureInventoryRouteIdsFitInteger::class)
             ->whereNumber(['site', 'sparePart'])->name('sites.stock.update');
         Route::get('sites/{site}/stock-movements', [StockMovementController::class, 'index'])
+            ->middleware(EnsureInventoryRouteIdsFitInteger::class)
             ->whereNumber('site')->name('sites.stock-movements.index');
         Route::post('sites/{site}/stock-movements', [StockMovementController::class, 'store'])
+            ->middleware(EnsureInventoryRouteIdsFitInteger::class)
             ->whereNumber('site')->name('sites.stock-movements.store');
         Route::post('stock-transfers', [StockTransferController::class, 'store'])->name('stock-transfers.store');
 
@@ -97,8 +102,10 @@ Route::middleware(['auth:sanctum', 'active'])
         Route::get('spare-parts', [SparePartController::class, 'index'])->name('spare-parts.index');
         Route::post('spare-parts', [SparePartController::class, 'store'])->name('spare-parts.store');
         Route::get('spare-parts/{sparePart}', [SparePartController::class, 'show'])
+            ->middleware(EnsureInventoryRouteIdsFitInteger::class)
             ->whereNumber('sparePart')->name('spare-parts.show');
         Route::patch('spare-parts/{sparePart}', [SparePartController::class, 'update'])
+            ->middleware(EnsureInventoryRouteIdsFitInteger::class)
             ->whereNumber('sparePart')->name('spare-parts.update');
 
         // Assets
