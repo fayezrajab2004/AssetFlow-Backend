@@ -9,10 +9,12 @@ use App\Models\SparePart;
 use App\Models\StockMovement;
 use App\Models\StockOperation;
 use App\Models\User;
+use App\Models\WorkOrder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use LogicException;
 
 class InventoryService
 {
@@ -28,7 +30,7 @@ class InventoryService
         $change = match ($type) {
             StockOperationType::StockIn => $quantity,
             StockOperationType::StockOut => -$quantity,
-            StockOperationType::Transfer => throw ValidationException::withMessages(['type' => 'Choose stock_in or stock_out.']),
+            StockOperationType::Transfer, StockOperationType::WorkOrderConsumption => throw ValidationException::withMessages(['type' => 'Choose stock_in or stock_out.']),
         };
 
         $organizationId = (int) $actor->organization_id;
@@ -107,6 +109,65 @@ class InventoryService
 
             return $operation->setRelation('movements', collect([$source, $destination]));
         }, attempts: 3);
+    }
+
+    /**
+     * The caller must lock and load the full work order and resolve the source site within its transaction.
+     *
+     * @return array{movement: StockMovement, replayed: bool}
+     */
+    public function deductForWorkOrder(
+        User $actor,
+        WorkOrder $lockedOrder,
+        int $siteId,
+        int $sparePartId,
+        int $quantity,
+        string $idempotencyKey,
+    ): array {
+        $connection = DB::connection();
+        if ($connection->transactionLevel() === 0 || $connection !== $lockedOrder->getConnection()) {
+            throw new LogicException('Work order deductions require an active transaction on the work order connection.');
+        }
+
+        $this->validateQuantity($quantity);
+        abort_unless($actor->exists && $actor->role === 'technician' && $actor->status === 'active', 403);
+        $organizationId = (int) $actor->organization_id;
+        abort_unless($lockedOrder->exists && (int) $lockedOrder->getRawOriginal('organization_id') === $organizationId, 404);
+        abort_unless((int) $lockedOrder->getRawOriginal('assigned_to') === (int) $actor->id, 403);
+
+        $type = StockOperationType::WorkOrderConsumption;
+        $payload = [$type->value, $lockedOrder->getKey(), $sparePartId, $quantity];
+
+        // This savepoint rolls back a failed deduction without committing the caller's transaction.
+        return $connection->transaction(function () use ($actor, $lockedOrder, $organizationId, $siteId, $sparePartId, $quantity, $idempotencyKey, $type, $payload): array {
+            Site::where('organization_id', $organizationId)->findOrFail($siteId);
+            SparePart::where('organization_id', $organizationId)->findOrFail($sparePartId);
+
+            $operation = $this->claimOperation($actor, $type, $idempotencyKey, $payload);
+            if (! $operation->wasRecentlyCreated) {
+                $movement = $operation->movements()
+                    ->where('organization_id', $organizationId)
+                    ->where('spare_part_id', $sparePartId)
+                    ->sharedLock()
+                    ->firstOrFail()
+                    ->setRelation('operation', $operation);
+
+                return ['movement' => $movement, 'replayed' => true];
+            }
+
+            // The legacy schema supports only internal work orders.
+            abort_unless($lockedOrder->getRawOriginal('maintenance_type', 'internal') === 'internal'
+                && $lockedOrder->getRawOriginal('status') === 'in_progress', 409,
+                'Parts can only be deducted for an internal work order in progress.');
+
+            $stock = $this->lockStock([
+                'organization_id' => $organizationId,
+                'site_id' => $siteId,
+                'spare_part_id' => $sparePartId,
+            ]);
+
+            return ['movement' => $this->applyMovement($operation, $stock, -$quantity), 'replayed' => false];
+        });
     }
 
     private function validateQuantity(int $quantity): void
