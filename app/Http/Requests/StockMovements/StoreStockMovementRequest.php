@@ -19,7 +19,10 @@ class StoreStockMovementRequest extends FormRequest
     {
         return [
             'spare_part_id' => ['required', 'integer:strict', 'min:1'],
-            'type' => ['required', Rule::enum(StockOperationType::class)],
+            'type' => ['required', Rule::enum(StockOperationType::class)->only([
+                StockOperationType::StockIn,
+                StockOperationType::StockOut,
+            ])],
             'quantity' => ['required', 'integer:strict', 'min:1', 'max:'.SiteStock::MAX_QUANTITY],
             'idempotency_key' => ['required', 'string', 'max:'.StockOperation::IDEMPOTENCY_KEY_MAX_LENGTH],
         ];

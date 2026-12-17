@@ -24,23 +24,21 @@ class InventoryService
         int $quantity,
         string $idempotencyKey,
     ): StockMovement {
-        if ($quantity < 1 || $quantity > SiteStock::MAX_QUANTITY) {
-            throw ValidationException::withMessages(['quantity' => 'Quantity must be a positive integer within the stock range.']);
-        }
-
-        $idempotencyKey = trim($idempotencyKey);
-        if ($idempotencyKey === '' || Str::length($idempotencyKey) > StockOperation::IDEMPOTENCY_KEY_MAX_LENGTH) {
-            throw ValidationException::withMessages(['idempotency_key' => 'Provide an idempotency key of at most 128 characters.']);
-        }
+        $this->validateQuantity($quantity);
+        $change = match ($type) {
+            StockOperationType::StockIn => $quantity,
+            StockOperationType::StockOut => -$quantity,
+            StockOperationType::Transfer => throw ValidationException::withMessages(['type' => 'Choose stock_in or stock_out.']),
+        };
 
         $organizationId = (int) $actor->organization_id;
-        $fingerprint = hash('sha256', json_encode([$siteId, $sparePartId, $type->value, $quantity], JSON_THROW_ON_ERROR));
+        $payload = [$siteId, $sparePartId, $type->value, $quantity];
 
-        return DB::transaction(function () use ($actor, $organizationId, $siteId, $sparePartId, $type, $quantity, $idempotencyKey, $fingerprint): StockMovement {
+        return DB::transaction(function () use ($actor, $organizationId, $siteId, $sparePartId, $type, $change, $idempotencyKey, $payload): StockMovement {
             Site::where('organization_id', $organizationId)->findOrFail($siteId);
             SparePart::where('organization_id', $organizationId)->findOrFail($sparePartId);
 
-            $operation = $this->claimOperation($actor, $organizationId, $type, $idempotencyKey, $fingerprint);
+            $operation = $this->claimOperation($actor, $type, $idempotencyKey, $payload);
             $stockKey = [
                 'organization_id' => $organizationId,
                 'site_id' => $siteId,
@@ -48,46 +46,89 @@ class InventoryService
             ];
 
             if (! $operation->wasRecentlyCreated) {
-                abort_unless(hash_equals($operation->request_fingerprint, $fingerprint), 409,
-                    'This idempotency key has already been used for a different stock operation.');
-
                 return $operation->movements()->where($stockKey)->sharedLock()->firstOrFail()
                     ->setRelation('operation', $operation);
             }
 
-            // Claim the operation first. For multiple stock rows, acquire them in (site_id, spare_part_id) order.
-            $stock = $this->lockStock($stockKey);
-            $change = match ($type) {
-                StockOperationType::StockIn => $quantity,
-                StockOperationType::StockOut => -$quantity,
-            };
-            $before = $stock->quantity;
-            $after = $before + $change;
+            return $this->applyMovement($operation, $this->lockStock($stockKey), $change);
+        }, attempts: 3);
+    }
 
-            if ($after < 0 || $after > SiteStock::MAX_QUANTITY) {
-                throw ValidationException::withMessages([
-                    'quantity' => $after < 0 ? 'Insufficient stock at this site.' : 'The resulting stock exceeds the maximum quantity.',
+    public function transfer(
+        User $actor,
+        int $fromSiteId,
+        int $toSiteId,
+        int $sparePartId,
+        int $quantity,
+        string $idempotencyKey,
+    ): StockOperation {
+        $this->validateQuantity($quantity);
+        if ($fromSiteId === $toSiteId) {
+            throw ValidationException::withMessages(['to_site_id' => 'The destination site must differ from the source site.']);
+        }
+
+        $organizationId = (int) $actor->organization_id;
+        $type = StockOperationType::Transfer;
+        $payload = [$fromSiteId, $toSiteId, $sparePartId, $type->value, $quantity];
+        $siteIds = [$fromSiteId, $toSiteId];
+        sort($siteIds, SORT_NUMERIC);
+
+        return DB::transaction(function () use ($actor, $organizationId, $fromSiteId, $toSiteId, $siteIds, $sparePartId, $quantity, $idempotencyKey, $type, $payload): StockOperation {
+            abort_unless(Site::where('organization_id', $organizationId)->whereKey($siteIds)->count() === 2, 404);
+            SparePart::where('organization_id', $organizationId)->findOrFail($sparePartId);
+
+            $operation = $this->claimOperation($actor, $type, $idempotencyKey, $payload);
+            if (! $operation->wasRecentlyCreated) {
+                $movements = $operation->movements()
+                    ->where('organization_id', $organizationId)
+                    ->where('spare_part_id', $sparePartId)
+                    ->whereIn('site_id', $siteIds)
+                    ->orderBy('id')
+                    ->sharedLock()
+                    ->get();
+
+                abort_unless($movements->count() === 2, 404);
+
+                return $operation->setRelation('movements', $movements->each->setRelation('operation', $operation));
+            }
+
+            // Acquire both balances in site ID order, regardless of transfer direction.
+            $stocks = [];
+            foreach ($siteIds as $siteId) {
+                $stocks[$siteId] = $this->lockStock([
+                    'organization_id' => $organizationId,
+                    'site_id' => $siteId,
+                    'spare_part_id' => $sparePartId,
                 ]);
             }
 
-            $stock->update(['quantity' => $after]);
+            $source = $this->applyMovement($operation, $stocks[$fromSiteId], -$quantity);
+            $destination = $this->applyMovement($operation, $stocks[$toSiteId], $quantity);
 
-            return $operation->movements()->create($stockKey + [
-                'quantity_change' => $change,
-                'quantity_before' => $before,
-                'quantity_after' => $after,
-            ])->setRelation('operation', $operation);
+            return $operation->setRelation('movements', collect([$source, $destination]));
         }, attempts: 3);
+    }
+
+    private function validateQuantity(int $quantity): void
+    {
+        if ($quantity < 1 || $quantity > SiteStock::MAX_QUANTITY) {
+            throw ValidationException::withMessages(['quantity' => 'Quantity must be a positive integer within the stock range.']);
+        }
     }
 
     private function claimOperation(
         User $actor,
-        int $organizationId,
         StockOperationType $type,
         string $idempotencyKey,
-        string $fingerprint,
+        array $payload,
     ): StockOperation {
-        $key = ['organization_id' => $organizationId, 'idempotency_key' => $idempotencyKey];
+        $idempotencyKey = trim($idempotencyKey);
+        if ($idempotencyKey === '' || Str::length($idempotencyKey) > StockOperation::IDEMPOTENCY_KEY_MAX_LENGTH) {
+            throw ValidationException::withMessages(['idempotency_key' => 'Provide an idempotency key of at most 128 characters.']);
+        }
+
+        $fingerprint = hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR));
+        $key = ['organization_id' => $actor->organization_id, 'idempotency_key' => $idempotencyKey];
 
         try {
             // A savepoint keeps the outer transaction usable after a duplicate insert.
@@ -98,7 +139,11 @@ class InventoryService
             ]));
         } catch (UniqueConstraintViolationException $exception) {
             // Read the winning transaction's row even if an earlier query established a snapshot.
-            return StockOperation::where($key)->sharedLock()->first() ?? throw $exception;
+            $operation = StockOperation::where($key)->sharedLock()->first() ?? throw $exception;
+            abort_unless(hash_equals($operation->request_fingerprint, $fingerprint), 409,
+                'This idempotency key has already been used for a different stock operation.');
+
+            return $operation;
         }
     }
 
@@ -113,5 +158,28 @@ class InventoryService
         ], ['site_id', 'spare_part_id'], ['site_id']);
 
         return SiteStock::where($stockKey)->lockForUpdate()->firstOrFail();
+    }
+
+    private function applyMovement(StockOperation $operation, SiteStock $stock, int $change): StockMovement
+    {
+        $before = $stock->quantity;
+        $after = $before + $change;
+
+        if ($after < 0 || $after > SiteStock::MAX_QUANTITY) {
+            throw ValidationException::withMessages([
+                'quantity' => $after < 0 ? 'Insufficient stock at this site.' : 'The resulting stock exceeds the maximum quantity.',
+            ]);
+        }
+
+        $stock->update(['quantity' => $after]);
+
+        return $operation->movements()->create([
+            'organization_id' => $stock->organization_id,
+            'site_id' => $stock->site_id,
+            'spare_part_id' => $stock->spare_part_id,
+            'quantity_change' => $change,
+            'quantity_before' => $before,
+            'quantity_after' => $after,
+        ])->setRelation('operation', $operation);
     }
 }
