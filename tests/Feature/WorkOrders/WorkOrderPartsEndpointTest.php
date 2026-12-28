@@ -18,6 +18,17 @@ class WorkOrderPartsEndpointTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_oversized_work_order_id_returns_not_found(): void
+    {
+        [, $technician, , , $part] = $this->context();
+        $this->actingAs($technician, 'web')
+            ->postJson('/api/work-orders/999999999999999999999999999/parts-consumption', [
+                'spare_part_id' => $part->id,
+                'quantity' => 1,
+                'idempotency_key' => 'oversized-id',
+            ])->assertNotFound();
+    }
+
     public function test_consumption_deducts_stock_and_records_cost_in_details_and_history(): void
     {
         [$manager, $technician, $asset, $order, $part] = $this->context();

@@ -14,6 +14,15 @@ class ExternalWorkOrderTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_oversized_external_work_order_id_returns_not_found(): void
+    {
+        [$manager] = $this->makeContext();
+        $this->actingAs($manager, 'web')
+            ->patchJson('/api/work-orders/999999999999999999999999999/external', [
+                'status' => 'in_progress',
+            ])->assertNotFound();
+    }
+
     public function test_manager_creates_starts_and_completes_external_work_without_a_technician(): void
     {
         [$manager, $issue] = $this->makeContext();

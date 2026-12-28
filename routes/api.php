@@ -79,10 +79,12 @@ Route::middleware(['auth:sanctum', 'active'])
 
         Route::patch('work-orders/{workOrder}/external', [ExternalWorkOrderController::class, 'update'])
             ->whereNumber('workOrder')
+            ->middleware(EnsureInventoryRouteIdsFitInteger::class)
             ->name('work-orders.external.update');
 
         Route::post('work-orders/{workOrder}/parts-consumption', [WorkOrderPartController::class, 'store'])
             ->whereNumber('workOrder')
+            ->middleware(EnsureInventoryRouteIdsFitInteger::class)
             ->name('work-orders.parts-consumption.store');
 
         // Dashboard
