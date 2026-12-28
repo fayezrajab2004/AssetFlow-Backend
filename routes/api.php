@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DashboardOverviewController;
+use App\Http\Controllers\Api\ExternalWorkOrderController;
 use App\Http\Controllers\Api\IssueAnalysisController;
 use App\Http\Controllers\Api\IssueController;
 use App\Http\Controllers\Api\IssueSeverityController;
@@ -17,6 +18,7 @@ use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\V1\AssetController;
 use App\Http\Controllers\Api\V1\AssetServiceController;
 use App\Http\Controllers\Api\WorkOrderController;
+use App\Http\Controllers\Api\WorkOrderPartController;
 use App\Http\Middleware\EnsureInventoryRouteIdsFitInteger;
 use Illuminate\Support\Facades\Route;
 
@@ -74,6 +76,14 @@ Route::middleware(['auth:sanctum', 'active'])
         Route::patch('work-orders/{workOrder}/status', [TechnicianWorkOrderController::class, 'updateStatus'])
             ->whereNumber('workOrder')
             ->name('work-orders.status.update');
+
+        Route::patch('work-orders/{workOrder}/external', [ExternalWorkOrderController::class, 'update'])
+            ->whereNumber('workOrder')
+            ->name('work-orders.external.update');
+
+        Route::post('work-orders/{workOrder}/parts-consumption', [WorkOrderPartController::class, 'store'])
+            ->whereNumber('workOrder')
+            ->name('work-orders.parts-consumption.store');
 
         // Dashboard
         Route::get('dashboard/overview', DashboardOverviewController::class)

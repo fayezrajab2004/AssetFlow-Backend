@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class WorkOrder extends Model
 {
@@ -13,6 +14,11 @@ class WorkOrder extends Model
         'created_by',
         'assigned_to',
         'status',
+        'maintenance_type',
+        'external_provider_name',
+        'external_provider_contact',
+        'external_reason',
+        'external_service_cost',
         'diagnosis',
         'repair_notes',
         'started_at',
@@ -24,6 +30,7 @@ class WorkOrder extends Model
         return [
             'started_at' => 'datetime',
             'completed_at' => 'datetime',
+            'external_service_cost' => 'decimal:2',
         ];
     }
 
@@ -45,5 +52,10 @@ class WorkOrder extends Model
     public function technician(): BelongsTo
     {
         return $this->belongsTo(User::class, 'assigned_to');
+    }
+
+    public function parts(): HasMany
+    {
+        return $this->hasMany(WorkOrderPart::class);
     }
 }

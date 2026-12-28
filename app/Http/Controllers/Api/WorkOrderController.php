@@ -48,9 +48,14 @@ class WorkOrderController extends Controller
             ->whereHas('issue', fn (Builder $issue) => $issue
                 ->where('organization_id', $organizationId)
                 ->where('asset_id', $assetRecord->id))
-            ->with(['technician' => fn ($technician) => $technician
-                ->where('organization_id', $organizationId)
-                ->select(['id', 'name'])])
+            ->with([
+                'technician' => fn ($technician) => $technician
+                    ->where('organization_id', $organizationId)
+                    ->select(['id', 'name']),
+                'parts' => fn ($query) => $query->where('organization_id', $organizationId)->orderBy('id'),
+                'parts.sparePart' => fn ($query) => $query->where('organization_id', $organizationId),
+                'parts.stockMovement' => fn ($query) => $query->where('organization_id', $organizationId),
+            ])
             ->orderByDesc('completed_sort_at')
             ->orderByDesc('id')
             ->cursorPaginate($request->integer('per_page', 20))
@@ -74,9 +79,9 @@ class WorkOrderController extends Controller
         $workOrders = WorkOrder::query()
             ->where('organization_id', $request->user()->organization_id)
             ->with([
-                'issue' => fn($query) => $query
+                'issue' => fn ($query) => $query
                     ->where('organization_id', $request->user()->organization_id),
-                'issue.asset' => fn($query) => $query
+                'issue.asset' => fn ($query) => $query
                     ->where('organization_id', $request->user()->organization_id),
             ])
             ->orderByDesc('id')
@@ -106,6 +111,14 @@ class WorkOrderController extends Controller
                 'issue_id' => $issue->id,
                 'created_by' => $user->id,
                 'status' => 'open',
+                'maintenance_type' => $request->validated('maintenance_type', 'internal'),
+                ...($request->validated('maintenance_type', 'internal') === 'external'
+                    ? $request->safe()->only([
+                        'external_provider_name',
+                        'external_provider_contact',
+                        'external_reason',
+                        'external_service_cost',
+                    ]) : []),
             ]);
         } catch (UniqueConstraintViolationException $exception) {
             return response()->json([
@@ -118,10 +131,8 @@ class WorkOrderController extends Controller
             ->setStatusCode(201);
     }
 
-    public function assign(
-        AssignTechnicianRequest $request,
-        int $id
-    ): WorkOrderResource|JsonResponse {
+    public function assign(AssignTechnicianRequest $request, int $id): WorkOrderResource|JsonResponse
+    {
         $user = $request->user();
 
         return DB::transaction(function () use ($request, $user, $id) {
@@ -129,6 +140,12 @@ class WorkOrderController extends Controller
                 ->where('organization_id', $user->organization_id)
                 ->lockForUpdate()
                 ->findOrFail($id);
+
+            if ($workOrder->maintenance_type === 'external') {
+                return response()->json([
+                    'message' => 'External work orders cannot be assigned to technicians.',
+                ], 409);
+            }
 
             if ($workOrder->status !== 'open') {
                 return response()->json([

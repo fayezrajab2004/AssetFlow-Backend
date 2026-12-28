@@ -40,9 +40,21 @@ class AssetController extends Controller
 
     public function show(Request $request, int $asset): AssetResource
     {
-        $this->ensureAssetReader($request);
+        if ($request->user()->role !== 'technician') {
+            $this->ensureAssetReader($request);
+        }
 
         $asset = $this->organizationAssets($request)->findOrFail($asset);
+
+        if ($request->user()->role === 'technician') {
+            $organizationId = $this->organizationId($request);
+            abort_unless($asset->issues()
+                ->where('organization_id', $organizationId)
+                ->whereHas('workOrder', fn (Builder $order) => $order
+                    ->where('organization_id', $organizationId)
+                    ->where('assigned_to', $request->user()->id))
+                ->exists(), 403);
+        }
         $asset->load([
             'site',
             'criticalServices' => fn (BelongsToMany $services) => $services

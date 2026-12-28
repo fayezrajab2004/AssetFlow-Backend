@@ -40,6 +40,9 @@ class TechnicianWorkOrderController extends Controller
         $order = $orders->with([
             'issue' => fn ($query) => $query->where('organization_id', $user->organization_id),
             'issue.asset' => fn ($query) => $query->where('organization_id', $user->organization_id),
+            'parts' => fn ($query) => $query->where('organization_id', $user->organization_id)->orderBy('id'),
+            'parts.sparePart' => fn ($query) => $query->where('organization_id', $user->organization_id),
+            'parts.stockMovement' => fn ($query) => $query->where('organization_id', $user->organization_id),
         ])->findOrFail($workOrder);
 
         return new WorkOrderResource($order);

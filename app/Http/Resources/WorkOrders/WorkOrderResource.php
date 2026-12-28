@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\WorkOrders;
 
+use App\Support\WorkOrderCost;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -25,6 +26,13 @@ class WorkOrderResource extends JsonResource
             'assigned_to' => $this->assigned_to,
 
             'status' => $this->status,
+            'maintenance_type' => $this->maintenance_type,
+            'external_provider_name' => $this->external_provider_name,
+            'external_provider_contact' => $this->external_provider_contact,
+            'external_reason' => $this->external_reason,
+            'external_service_cost' => $this->external_service_cost,
+            'parts' => $this->whenLoaded('parts', fn () => WorkOrderPartResource::collection($this->parts)),
+            'total_cost' => $this->whenLoaded('parts', fn () => WorkOrderCost::total($this->resource)),
             'diagnosis' => $this->diagnosis,
             'repair_notes' => $this->repair_notes,
 
