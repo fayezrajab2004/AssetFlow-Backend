@@ -4,18 +4,20 @@ use App\Enums\StockOperationType;
 use App\Models\User;
 use App\Services\InventoryService;
 use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Database\Events\TransactionBeginning;
+use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Tests\Support\IsolatedMariaDb;
 
 require dirname(__DIR__, 2).'/vendor/autoload.php';
 
 try {
-    if (getenv('ASSETFLOW_MYSQL_CONCURRENCY') !== '1' || $argc !== 7) {
+    if (getenv('ASSETFLOW_MYSQL_CONCURRENCY') !== '1' || $argc !== 8) {
         throw new RuntimeException('The Inventory concurrency worker requires an explicit test invocation.');
     }
 
-    [, $operation, $actorId, $source, $destination, $part, $key] = $argv;
+    [, $operation, $actorId, $source, $destination, $part, $key, $workOrder] = $argv;
     $app = require dirname(__DIR__, 2).'/bootstrap/app.php';
     $app->make(Kernel::class)->bootstrap();
     $connection = IsolatedMariaDb::connection($app);
@@ -31,6 +33,25 @@ try {
 
     echo 'session='.$connection->scalar('select connection_id()').PHP_EOL;
     flush();
+
+    if (in_array($operation, ['consume', 'complete'], true)) {
+        $app['auth']->guard('web')->setUser($actor);
+        $path = '/api/work-orders/'.(int) $workOrder;
+        $request = $operation === 'consume'
+            ? Request::create($path.'/parts-consumption', 'POST', ['spare_part_id' => (int) $part, 'quantity' => 4, 'idempotency_key' => $key])
+            : Request::create($path.'/status', 'PATCH', ['status' => 'completed']);
+        $request->headers->set('Accept', 'application/json');
+        $response = $app->make(HttpKernel::class)->handle($request);
+        $body = json_decode($response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        $outcome = [
+            'http' => $response->getStatusCode(),
+            'id' => $body['data']['id'] ?? null,
+            'replayed' => $body['replayed'] ?? null,
+            'errors' => $body['errors'] ?? null,
+        ];
+        echo 'result='.json_encode($outcome + ['attempts' => $attempts], JSON_THROW_ON_ERROR).PHP_EOL;
+        exit(0);
+    }
 
     try {
         $result = match ($operation) {
