@@ -48,12 +48,28 @@ class AssetController extends Controller
 
         if ($request->user()->role === 'technician') {
             $organizationId = $this->organizationId($request);
-            abort_unless($asset->issues()
-                ->where('organization_id', $organizationId)
-                ->whereHas('workOrder', fn (Builder $order) => $order
-                    ->where('organization_id', $organizationId)
-                    ->where('assigned_to', $request->user()->id))
-                ->exists(), 403);
+            $orders = $asset->workOrders()
+                ->where('issues.organization_id', $organizationId)
+                ->where('work_orders.organization_id', $organizationId);
+
+            abort_unless((clone $orders)
+                ->where('work_orders.assigned_to', $request->user()->id)
+                ->where('work_orders.status', '!=', 'completed')
+                ->exists(), Response::HTTP_FORBIDDEN);
+
+            $asset->setRelation('workOrders', $orders
+                ->where('work_orders.status', 'completed')
+                ->orderByDesc('work_orders.completed_at')
+                ->orderByDesc('work_orders.id')
+                ->limit(5)
+                ->with('issue:id,description')
+                ->get([
+                    'work_orders.id',
+                    'work_orders.issue_id',
+                    'work_orders.completed_at',
+                    'work_orders.maintenance_type',
+                    'work_orders.repair_notes',
+                ]));
         }
         $asset->load([
             'site',

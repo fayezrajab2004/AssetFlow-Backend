@@ -137,7 +137,9 @@ class ExternalWorkOrderTest extends TestCase
         $this->patchJson("/api/work-orders/{$id}/external", ['status' => 'in_progress'])
             ->assertStatus(409);
         $this->patchJson("/api/work-orders/{$id}/external", ['status' => 'completed'])
-            ->assertOk();
+            ->assertOk()
+            ->assertJsonPath('data.status', 'completed')
+            ->assertJsonPath('data.external_service_cost', null);
         $this->patchJson("/api/work-orders/{$id}/external", ['external_service_cost' => '1.00'])
             ->assertStatus(409);
     }

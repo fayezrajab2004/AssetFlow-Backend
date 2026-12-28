@@ -40,6 +40,15 @@ class AssetResource extends JsonResource
                     ])
                     ->values(),
             ),
+            'maintenance_history' => $this->whenLoaded(
+                'workOrders',
+                fn ($orders) => $orders->map(fn ($order) => [
+                    'completed_at' => $order->completed_at?->toISOString(),
+                    'maintenance_type' => $order->maintenance_type,
+                    'issue_summary' => $order->issue?->description,
+                    'repair_notes' => $order->repair_notes,
+                ]),
+            ),
         ];
     }
 }

@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 
 class Asset extends Model
 {
@@ -45,6 +46,11 @@ class Asset extends Model
     public function issues(): HasMany
     {
         return $this->hasMany(Issue::class);
+    }
+
+    public function workOrders(): HasManyThrough
+    {
+        return $this->hasManyThrough(WorkOrder::class, Issue::class);
     }
 
     protected function casts(): array
